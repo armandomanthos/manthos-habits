@@ -1,33 +1,172 @@
 (()=>{
 const COMMUNITY='https://manthos.mn.co';
+const MEMBERSHIP='https://www.manthos.nl/?utm_source=manthos_habits&utm_medium=app&utm_campaign=gratis_lid';
 const NU_IMG='assets/navigation/Manthos-nu.png';
 const baseReview=window.review;
 const pathState=()=>window.MANTHOS_PATHS?.state?.();
 const pathMeta=()=>{const s=pathState();return s?window.MANTHOS_PATHS.paths[s.path]:null};
-const dayNo=()=>{const s=pathState();if(!s)return 1;return Math.min(30,Math.max(1,Math.floor((Date.now()-new Date(s.start).getTime())/86400000)+1))};
-const weekNo=()=>Math.min(5,Math.max(1,Math.ceil(dayNo()/7)));
-const localDateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const missedYesterday=()=>{if(dayNo()<=1||typeof S==='undefined')return false;const d=new Date();d.setDate(d.getDate()-1);const log=S.logs?.[localDateKey(d)]||{};return !Object.values(log).some(v=>Number(v)>0)};
-const missedReminder=()=>missedYesterday()?'<div style="margin:14px 0;padding:12px 14px;border:1px solid #3b3518;border-left:3px solid #f5c400;border-radius:12px;background:#12110c"><b style="display:block;color:#f5c400;font-size:11px">Gisteren niets geregistreerd.</b><span style="display:block;margin-top:4px;color:#aaa;font-size:11px">Nieuwe dag. Pak je ritme weer op.</span></div>':'';
+const dateStamp=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+const fullDayNo=()=>{
+  const start=new Date(pathState()?.start||new Date());
+  const elapsed=Math.round((dateStamp(new Date())-dateStamp(start))/86400000);
+  return Number.isFinite(elapsed)?Math.max(1,elapsed+1):1;
+};
+const dayNo=()=>Math.min(30,fullDayNo());
+const cycleDone=()=>fullDayNo()>30;
 const ico={today:'<span class="navico navico-dot"></span>',progress:'<span class="navico navico-bars"><i></i><i></i><i></i></span>',path:'<svg class="navico navico-mountain" viewBox="0 0 28 20" aria-hidden="true"><path d="M2 18 10 7l4 5 3-4 9 10H2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 9 1.5-2 2 2" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
 function openCommunity(){window.open(COMMUNITY,'_blank','noopener,noreferrer')}
-function buildHeader(){const top=document.querySelector('.top'),avatar=top?.querySelector('.avatar'),logo=document.querySelector('.word');if(!top||!avatar)return;if(logo){logo.innerHTML='<span class="v34-dashicon"><i></i><i></i><i></i></span><b>DASHBOARD</b>';logo.classList.add('v34-dashboard-logo');logo.title='Dashboard';logo.onclick=()=>homeV34()}
-let wrap=document.getElementById('v34TopActions');if(!wrap){wrap=document.createElement('div');wrap.id='v34TopActions';wrap.className='v34-topactions';top.insertBefore(wrap,avatar)}let b=document.getElementById('v34Agora');if(!b){b=document.createElement('button');b.id='v34Agora';b.className='v34-agora';b.onclick=openCommunity;wrap.appendChild(b)}b.innerHTML=`<img src="${NU_IMG}" alt="Manthos NU">`;b.title='Open Manthos NU';if(avatar.parentElement!==wrap)wrap.appendChild(avatar)}
-function setActive(i){const n=[...document.querySelectorAll('.nav')];n.forEach((x,j)=>x.classList.toggle('v34-active',j===i))}
-function updateBottom(){const n=[...document.querySelectorAll('.nav')];if(n.length<3)return;n[0].innerHTML=`${ico.today}<b>VANDAAG</b>`;n[0].onclick=()=>trackerV34();n[1].innerHTML=`${ico.progress}<b>VOORTGANG</b>`;n[1].onclick=()=>progressReview();n[2].innerHTML=`${ico.path}<b>MIJN PAD</b>`;n[2].onclick=()=>myPath();n[0].parentElement?.classList.add('v34-navstrip')}
-function polishProgress(){setActive(1);const main=document.getElementById('main');if(!main)return;const eye=main.querySelector('.eyebrow');if(eye)eye.textContent='VOORTGANG';const title=main.querySelector('h1');if(title&&!main.querySelector('.v34-cycleinfo'))title.insertAdjacentHTML('afterend',`<div class="v34-cycleinfo"><div><small>30-DAGEN CYCLUS</small><b>Dag ${dayNo()} van 30</b></div><div><small>HUIDIGE WEEK</small><b>Week ${weekNo()}</b></div><div><small>VOORTGANG</small><b>${Math.round(dayNo()/30*100)}%</b></div></div>`);const input=main.querySelector('input[type="file"]');if(input&&!input.classList.contains('v34-fileinput')){input.classList.add('v34-fileinput');input.id='v34JournalFile';input.insertAdjacentHTML('afterend',`<div class="v34-uploadwrap"><button type="button" class="v34-uploadbtn" onclick="document.getElementById('v34JournalFile').click()"><span>＋</span> FOTO TOEVOEGEN</button><small>Optioneel · JPG of PNG</small></div>`)} }
-function progressReview(){if(typeof baseReview==='function')baseReview();setTimeout(polishProgress,0)}
-function habitRows(pillar){if(typeof S==='undefined')return'';const s=pathState();const today=typeof key==='function'?key():'';let rows=(S.habits[pillar]||[]);if(s?.action){const focused=rows.filter(h=>h.name===s.action||h.v34Primary||h.v34Extra);if(focused.length)rows=focused}return rows.map(h=>{const td=(S.logs[today]&&S.logs[today][h.id])||0;return`<div class="habit"><div><b>${typeof esc==='function'?esc(h.name):h.name}</b><small>${typeof count==='function'?count(h.id):0}/${h.target} deze week · vandaag ${td}</small></div><div class="counter"><button class="round" onclick="chg('${h.id}',-1)">−</button><span class="count">${td}</span><button class="round" onclick="chg('${h.id}',1)">+</button></div></div>`}).join('')}
-function supportPoints(){const s=pathState();if(!s?.extras?.length)return'';return`<div class="v34-support"><small>MEENEMEN</small><div>${s.extras.map(x=>`<span>${typeof esc==='function'?esc(x):x}</span>`).join('')}</div></div>`}
-function addFocusHabit(){const p=pathMeta();if(!p||typeof S==='undefined')return;let n=prompt('Welke gewoonte wil je toevoegen?');if(!n||!n.trim())return;let t=parseInt(prompt('Hoe vaak per week?','3'));if(!t||t<1||t>7)return;S.habits[p.pillar]=S.habits[p.pillar]||[];S.habits[p.pillar].push({id:p.pillar+Date.now(),name:n.trim(),target:t,v34Extra:true});if(typeof save==='function')save();trackerV34()}
-function pathPrompt(){const s=pathState();if(!s)return'';const prompts={warrior:['IETS OM OP TE LETTEN','Beweeg je deze week omdat je het hebt afgesproken, of alleen wanneer het lekker uitkomt?'],guardian:['IETS OM OP TE LETTEN','Waar voeg jij zelf onnodige onrust toe aan huis, agenda of hoofd?'],craftsman:['IETS OM OP TE LETTEN','Leer je vooral wat je leuk vindt, of ook wat je echt nodig hebt om beter te worden?']};const x=prompts[s.path];return`<div class="v34-prompt"><span>${x[0]}</span><p>${x[1]}</p></div>`}
-function homeV34(){const s=pathState(),p=pathMeta();if(!s||!p){window.MANTHOS_PATHS?.choose();return}if(typeof nav==='function')nav('');const t=typeof total==='function'?total():0;const main=document.getElementById('main');if(!main)return;main.innerHTML=`<section class="v34-homehero" style="--path:${p.color}"><div class="v34-route"><span>${p.icon}</span><div><small>DAG ${dayNo()} / 30</small><b>${p.name}</b><em>${p.sub}</em></div></div><div class="v34-homecopy"><h1>Vandaag.</h1><p>Je hoeft niet alles tegelijk beter te doen. Doe wat je met jezelf hebt afgesproken.</p></div><div class="v34-homegrid"><div><b>${t}%</b><span>deze week</span></div><div><b>${s.frequency}×</b><span>jouw concrete actie per week</span></div></div><div class="v34-anchorline"><small>JOUW ACTIE</small><b>${s.action||s.anchor}</b></div>${supportPoints()}<button class="btn primary v34-mainbtn" onclick="trackerV34()">NAAR VANDAAG</button></section>${pathPrompt()}<section class="v34-section"><div class="eyebrow">JOUW RICHTING</div><h2>De komende 30 dagen</h2><p class="muted">Focus op één. Verwaarloos de rest niet.</p><div class="goal"><div class="goalTop"><b>${p.name}</b><span>${p.icon}</span></div><p>${s.action||s.anchor} · ${s.frequency}× per week</p></div></section>`;if(typeof avatar==='function')avatar()}
-function trackerV34(){const s=pathState(),p=pathMeta();if(!s||!p)return;typeof nav==='function'&&nav('track');setActive(0);const main=document.getElementById('main');const other=['Fysiek','Relaties','Ontwikkeling'].filter(x=>x!==p.pillar);main.innerHTML=`<div class="eyebrow">${p.name} · DAG ${dayNo()} / 30</div><h1>Wat doe je vandaag?</h1><div class="muted">Focus eerst op je gekozen pad. De rest is onderhoud.</div>${missedReminder()}<div class="v34-focusbox" style="--path:${p.color}"><div><small>JOUW ACTIE</small><h2>${p.icon} ${p.sub}</h2><p>${s.action||s.anchor}</p></div><div class="pct">${typeof ps==='function'?ps(p.pillar):0}%</div></div>${habitRows(p.pillar)}${supportPoints()}<button class="v34-addhabit" onclick="addFocusHabit()"><span>＋</span><div><b>GEWOONTE TOEVOEGEN</b><small>Voeg zelf iets toe aan je gekozen pad</small></div></button><div class="v34-maint"><div class="eyebrow">ONDERHOUD</div><p class="muted">Alleen als jij dat nodig vindt. Je hoeft niet overal tegelijk vol op te gaan.</p>${other.map(x=>`<button class="v34-maintbtn" onclick="page('pillar','${x}')"><span>${x}</span><b>${typeof ps==='function'?ps(x):0}% →</b></button>`).join('')}</div>`;if(typeof avatar==='function')avatar()}
+function buildHeader() {
+  const top=document.querySelector('.top'),avatar=top?.querySelector('.avatar'),logo=top?.querySelector('.word');
+  if(!top||!avatar||!logo)return;
+  if(logo.tagName==='IMG'){
+    const button=document.createElement('button');
+    button.type='button';button.className='word v34-dashboard-logo';
+    button.setAttribute('aria-label','Vandaag');
+    button.innerHTML='<img src="./assets/navigation/Dashboard.png" alt="">';
+    button.onclick=()=>openToday(true);
+    logo.replaceWith(button);
+  }
+  avatar.setAttribute('role','button');avatar.setAttribute('tabindex','0');avatar.setAttribute('aria-label','Profielfoto kiezen');
+  avatar.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();avatar.click()}};
+  let wrap=document.getElementById('v34TopActions');
+  if(!wrap){wrap=document.createElement('div');wrap.id='v34TopActions';wrap.className='v34-topactions';top.insertBefore(wrap,avatar)}
+  let b=document.getElementById('v34Agora');
+  if(!b){b=document.createElement('button');b.type='button';b.id='v34Agora';b.className='v34-agora';b.onclick=openCommunity;wrap.appendChild(b)}
+  b.innerHTML=`<img src="${NU_IMG}" alt="Manthos NU">`;b.title='Ledenplatform openen';
+  if(avatar.parentElement!==wrap)wrap.appendChild(avatar);
+}
+function setActive(i){
+  [...document.querySelectorAll('.nav')].forEach((el,j)=>{
+    el.classList.toggle('v34-active',j===i);
+    j===i?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current');
+  });
+}
+function focusHeading(){
+  window.scrollTo(0,0);
+  document.querySelector('#main h1')?.focus({preventScroll:true});
+}
+function openToday(focus=false){trackerV34();if(focus)focusHeading()}
+function updateBottom(){const n=[...document.querySelectorAll('.nav')];if(n.length<3)return;n[0].innerHTML=`${ico.today}<b>VANDAAG</b>`;n[0].onclick=()=>openToday(true);n[1].innerHTML=`${ico.progress}<b>VOORTGANG</b>`;n[1].onclick=()=>{progressReview();window.scrollTo(0,0)};n[2].innerHTML=`${ico.path}<b>MIJN PAD</b>`;n[2].onclick=()=>{myPath();focusHeading()};n[0].parentElement?.classList.add('v34-navstrip')}
+function primaryHabit(p,s) {
+  const rows=S.habits[p.pillar]||[];
+  return rows.find(h=>h.id===s.habitId)||rows.find(h=>h.name===s.action);
+}
+function currentFocus(p,s){
+  const habit=primaryHabit(p,s);
+  const target=Number(s.frequency)||Number(habit?.target)||1;
+  return {habit,target,weekly:habit?count(habit.id):0,today:habit?(S.logs[key()]?.[habit.id]||0):0};
+}
+function polishProgress(){
+  setActive(1);
+  const main=document.getElementById('main'),s=pathState(),p=pathMeta();
+  if(!main||!s||!p)return;
+  const eye=main.querySelector('.eyebrow');if(eye)eye.textContent='VOORTGANG';
+  const title=main.querySelector('h1'),{weekly,target}=currentFocus(p,s);
+  if(title&&!main.querySelector('.v34-cycleinfo')) title.insertAdjacentHTML('afterend',`<div class="v34-cycleinfo">
+    <div><small>JOUW FOCUS DEZE WEEK</small><b>${weekly} van ${target} keer</b></div>
+    <div><small>JOUW 30 DAGEN</small><b>Dag ${dayNo()} van 30</b></div>
+  </div>`);
+  const input=main.querySelector('input[type="file"]');
+  if(input&&!input.classList.contains('v34-fileinput')){
+    input.classList.add('v34-fileinput');input.id='v34JournalFile';
+    input.insertAdjacentHTML('afterend',`<div class="v34-uploadwrap"><button type="button" class="v34-uploadbtn" onclick="document.getElementById('v34JournalFile').click()"><span>＋</span> FOTO TOEVOEGEN</button><small>Optioneel · JPG of PNG</small></div>`);
+  }
+}
+function progressReview(){if(typeof baseReview==='function')baseReview();polishProgress()}
+function habitRows(pillar,primary){
+  const rows=(S.habits[pillar]||[]).filter(h=>h.id!==primary?.id);
+  return rows.map(h=>{
+    const today=S.logs[key()]?.[h.id]||0;
+    return `<div class="habit"><div><b>${esc(h.name)}</b><small>${count(h.id)}/${Number(h.target)||1} deze week · vandaag ${today}</small></div><div class="counter"><button type="button" class="round" data-change="-1" data-habit="${esc(h.id)}" aria-label="Eén registratie voor ${esc(h.name)} terugdraaien" ${today?'':'disabled'}>−</button><span class="count">${today}</span><button type="button" class="round" data-change="1" data-habit="${esc(h.id)}" aria-label="${esc(h.name)} registreren">+</button></div></div>`;
+  }).join('');
+}
+function supportPoints(){
+  const s=pathState();
+  if(!s?.extras?.length)return'';
+  return`<div class="v34-support"><small>MEENEMEN</small><div>${s.extras.map(x=>`<span>${esc(x)}</span>`).join('')}</div></div>`;
+}
+function addFocusHabit(){
+  const p=pathMeta();
+  if(!p)return;
+  let n=prompt('Welke gewoonte wil je toevoegen?');
+  if(!n?.trim())return;
+  let t=Number(prompt('Hoe vaak per week?','3'));
+  if(!Number.isInteger(t)||t<1||t>7)return;
+  S.habits[p.pillar].push({id:p.pillar+Date.now(),name:n.trim(),target:t,v34Extra:true});
+  save();trackerV34();
+}
+function memberInvite(){
+  return`<aside class="v34-invite" aria-label="Het Manthos-netwerk">
+    <div class="eyebrow">SAMEN SCHERP BLIJVEN</div>
+    <h2>Meer uit je 30 dagen halen?</h2>
+    <p>Wissel ervaringen uit met andere mannen en praat mee tijdens Manthos Live. De tracker blijft gratis, ook als je geen lid wordt.</p>
+    <a class="v34-invitelink" href="${MEMBERSHIP}" target="_blank" rel="noopener noreferrer">Word gratis lid op Manthos.nl <span aria-hidden="true">↗</span></a>
+  </aside>`;
+}
+function homeV34(){return openToday()}
+function trackerV34(){
+  const s=pathState(),p=pathMeta(),main=document.getElementById('main');
+  if(!s||!p||!main)return;
+  nav('track');setActive(0);
+  const {habit,target,weekly,today}=currentFocus(p,s),action=s.action||s.anchor;
+  const other=['Fysiek','Relaties','Ontwikkeling'].filter(x=>x!==p.pillar);
+  const moreOpen=Boolean(main.querySelector('.v34-actions-extra[open]'));
+  const cycleLabel=cycleDone()?'30 DAGEN AFGEROND':`DAG ${dayNo()} VAN 30`;
+  const feedback=weekly>=target?'Weekdoel gehaald. Kijk bij Voortgang terug op wat werkte.':today?'Je actie voor vandaag is bijgehouden.':'Heb je het gedaan? Registreer het hieronder.';
+  main.innerHTML=`<div class="eyebrow">${p.name} · ${cycleLabel}</div><h1 tabindex="-1">Vandaag</h1>
+    ${cycleDone()?'<aside class="v34-cycle-end"><b>Je 30 dagen zijn om.</b><p>Kijk terug op wat werkte en kies wat je de komende 30 dagen wilt doen. Je oude registraties blijven bewaard.</p><button type="button" class="v34-undo" data-cycle-review>Naar voortgang</button> <button type="button" class="v34-undo" onclick="changePath()">Nieuw 30-dagenplan</button></aside>':''}
+    <section class="v34-today" style="--path:${p.color}" aria-labelledby="focus-title">
+      <div class="eyebrow">JOUW GEWOONTE</div><h2 id="focus-title">${esc(action)}</h2>
+      <p class="v34-weeklabel"><b>${weekly} van ${target} keer</b> deze week</p>
+      <progress class="v34-focus-progress" value="${Math.min(weekly,target)}" max="${target}" aria-label="Weekdoel"></progress>
+      <p class="v34-feedback" role="status">${feedback} ${today?`Vandaag: ${today}×.`:''}</p>
+      ${habit?`<div class="v34-todayactions"><button type="button" class="v34-log" data-change="1" data-habit="${esc(habit.id)}">${today?'Nog een keer registreren':'Registreer als gedaan'}</button>
+      ${today?`<button type="button" class="v34-undo" data-change="-1" data-habit="${esc(habit.id)}">Terugdraaien</button>`:''}</div>`:'<button type="button" class="v34-undo" data-repair>Gewoonte herstellen</button>'}
+    </section>
+    ${supportPoints()}
+    <details class="v34-actions-extra" ${moreOpen?'open':''}><summary>Andere gewoontes bijhouden</summary>
+      ${habitRows(p.pillar,habit)}
+      <button class="v34-addhabit" onclick="addFocusHabit()"><span>＋</span><div><b>Gewoonte toevoegen</b><small>Optioneel, naast je 30-dagenfocus</small></div></button>
+      <div class="v34-maint">${other.map(x=>`<button class="v34-maintbtn" onclick="page('pillar','${x}')"><span>${x}</span><b>→</b></button>`).join('')}</div>
+    </details>
+    ${weekly>0?memberInvite():''}`;
+  main.querySelector('[data-cycle-review]')?.addEventListener('click',()=>{progressReview();window.scrollTo(0,0)});
+  main.querySelectorAll('[data-change]').forEach(button=>button.onclick=()=>{
+    const id=button.dataset.habit,delta=Number(button.dataset.change),todayKey=key();
+    const log=S.logs[todayKey]||(S.logs[todayKey]={});
+    log[id]=Math.max(0,(Number(log[id])||0)+delta);save();trackerV34();
+    [...main.querySelectorAll('[data-change]')].find(x=>x.dataset.habit===id&&x.dataset.change==='1')?.focus({preventScroll:true});
+  });
+  main.querySelector('[data-repair]')?.addEventListener('click',()=>{
+    if(!action)return;const id=p.pillar+Date.now();
+    (S.habits[p.pillar]||(S.habits[p.pillar]=[])).push({id,name:action,target,v34Primary:true});save();
+    localStorage.setItem('manthos_v34_path',JSON.stringify({...s,habitId:id}));trackerV34();
+  });
+  avatar();
+}
 function browsePaths(){window.MANTHOS_PATHS?.browse?.()}
 function changePath(){if(confirm('Weet je zeker dat je van pad wilt veranderen? Je huidige 30-dagenfocus wordt vervangen.'))window.MANTHOS_PATHS?.choose?.()}
-function myPath(){const s=pathState(),p=pathMeta();if(!s||!p)return window.MANTHOS_PATHS.choose();typeof nav==='function'&&nav('info');setActive(2);const left=Math.max(0,30-dayNo());document.getElementById('main').innerHTML=`<div class="eyebrow">MIJN PAD</div><h1>${p.name}</h1><div class="v34-pathpanel" style="--path:${p.color}"><div class="v34-pathbig">${p.icon}</div><small>${p.sub}</small><h2>${p.tag}</h2><p>${s.action||s.anchor} · ${s.frequency}× per week</p><div class="bar"><i style="width:${Math.round(dayNo()/30*100)}%"></i></div><small>Dag ${dayNo()} van 30 · nog ${left} dagen</small></div><div class="v34-miniinfo"><button onclick="v34How()"><span>◎</span><b>Hoe werkt dit?</b><small>Vier simpele stappen</small></button><button class="v34-nu-card" onclick="window.open('${COMMUNITY}','_blank')"><img src="${NU_IMG}" alt="Manthos NU"><div><b>Manthos NU</b><small>Ga naar de Member Area</small></div></button></div><div class="v34-pathactions"><button onclick="browsePaths()">BEKIJK DE PADEN</button><button class="danger" onclick="changePath()">WISSEL VAN PAD</button></div>`;if(typeof avatar==='function')avatar()}
+function myPath(){
+  const s=pathState(),p=pathMeta();if(!s||!p)return window.MANTHOS_PATHS.choose();
+  nav('info');setActive(2);
+  const left=Math.max(0,30-dayNo()),main=document.getElementById('main');
+  main.innerHTML=`<div class="eyebrow">MIJN PAD</div><h1 tabindex="-1">${p.name}</h1>
+    <div class="v34-pathpanel" style="--path:${p.color}"><div class="v34-pathbig" aria-hidden="true">${p.icon}</div>
+    <small>${p.sub}</small><h2>${esc(s.action||s.anchor)}</h2><p>${Number(s.frequency)||1}× per week</p>
+    <div class="bar"><i style="width:${Math.round(dayNo()/30*100)}%"></i></div><small>Dag ${dayNo()} van 30 · nog ${left} dagen</small></div>
+    <div class="v34-pathactions"><button onclick="browsePaths()">Bekijk de paden</button><button onclick="changePath()">Wijzig mijn plan</button></div>
+    <details class="v34-actions-extra"><summary>Mijn doelen en gegevens</summary><p class="muted">Je voortgang en notities staan op dit apparaat. Wis je browser- of appgegevens, dan kunnen ze verloren gaan.</p>
+    ${[['30','30 dagen'],['90','90 dagen'],['365','1 jaar']].map(([k,label])=>`<label class="v34-goal-label">${label}<input maxlength="160" data-goal="${k}" value="${esc(S.goals[k])}" placeholder="Voeg een doel toe"></label>`).join('')}
+    <button class="v34-undo" onclick="v34How()">Hoe werkt de tracker?</button></details>
+    ${!window.MANTHOS_INSTALL?.isStandalone?.()?'<button type="button" class="v34-undo" data-install-app>Installeer de app</button>':''}
+    <div id="manthos-reminders"></div>
+    ${memberInvite()}`;
+  main.querySelector('[data-install-app]')?.addEventListener('click',()=>window.MANTHOS_INSTALL?.show?.());
+  main.querySelectorAll('[data-goal]').forEach(input=>input.onchange=()=>{S.goals[input.dataset.goal]=input.value.trim();save()});
+  avatar();
+}
 function how(){document.getElementById('main').innerHTML=`<button class="v34-backbtn" onclick="myPath()">TERUG NAAR MIJN PAD</button><div class="eyebrow">HOE WERKT HET?</div><h1>Hou het simpel.</h1><div class="v34-howgrid"><div><span>◎</span><b>RICHTING</b><p>Kies 30 dagen waar het werk ligt.</p></div><div><span>↻</span><b>HERHALING</b><p>Maak gedrag klein en concreet.</p></div><div><span>✓</span><b>DOEN</b><p>Registreer wat je echt uitvoert.</p></div><div><span class="v34-barsicon"><i></i><i></i><i></i></span><b>VOORTGANG</b><p>Kijk terug, zie je patroon en stuur bij.</p></div></div><section class="v34-why"><div class="eyebrow">WAAROM WERKT DIT?</div><h2>Gedrag groeit beter in een duidelijke omgeving.</h2><p>Een tracker maakt zichtbaar wat je daadwerkelijk doet. Maar alleen informatie verandert weinig. Richting, herhaling, terugkijken en mensen om je heen die dezelfde standaard serieus nemen maken gedrag sterker en beter vol te houden.</p><p>Daarom staat Manthos Habits niet los van Manthos. De tracker helpt je koers houden. De community voegt ritme, gesprekken en een sterke cultuur toe. Je hoeft geen lid te zijn om deze tracker te gebruiken, maar als je merkt dat je meer uit je omgeving wilt halen, kun je gratis aansluiten.</p><button class="v34-whybtn" onclick="window.open('${COMMUNITY}','_blank')"><img src="${NU_IMG}" alt="Manthos NU"><span>BEKIJK MANTHOS NU GRATIS</span></button></section><details class="v34-details"><summary>Gegevens & onderbouwing</summary><p>Je trackerdata staat lokaal op dit apparaat. Wis je browser- of appgegevens, dan kan die lokale data verloren gaan.</p></details>`}
-function installOverrides(){window.home=homeV34;window.tracker=trackerV34;window.trackerV34=trackerV34;window.myPath=myPath;window.v34How=how;window.browsePaths=browsePaths;window.changePath=changePath;window.addFocusHabit=addFocusHabit;window.review=progressReview;document.getElementById('v34Reset')?.remove();buildHeader();updateBottom();document.getElementById('v34Trigger')?.remove();if(pathState())homeV34()}
+function installOverrides(){window.home=homeV34;window.tracker=trackerV34;window.trackerV34=trackerV34;window.myPath=myPath;window.v34How=how;window.browsePaths=browsePaths;window.changePath=changePath;window.addFocusHabit=addFocusHabit;window.review=progressReview;document.getElementById('v34Reset')?.remove();buildHeader();updateBottom();document.getElementById('v34Trigger')?.remove();if(pathState())openToday()}
 window.addEventListener('manthos:path-selected',()=>setTimeout(installOverrides,0));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(installOverrides,50));else setTimeout(installOverrides,50);
 })();

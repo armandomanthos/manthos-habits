@@ -1,17 +1,114 @@
 (()=>{
 const KEY='manthos_v34_path';
-const paths={warrior:{name:'DE KRIJGER',sub:'CAPACITEIT',color:'#A73348',icon:'⚔',image:'assets/archetypes/Krijger.png',tag:'Bouw capaciteit die jij en je omgeving waard zijn.',intro:'Vroeger kon je het je simpelweg niet veroorloven om fysiek totaal nutteloos te zijn. Tegenwoordig kan dat prima. Comfort is mooi, totdat je lichaam iets moet kunnen.',question:'Is jouw lichaam en hoofd nog in staat om te leveren als het nodig is?',anchor:'Een Krijger moet kunnen bewegen.',choices:['Krachttraining','Hardlopen','Wandelen','Vechtsport','Fietsen','Zwemmen','Anders'],actions:{'Krachttraining':'Doe een gerichte krachttraining','Hardlopen':'Ga bewust hardlopen','Wandelen':'Maak een stevige wandeling','Vechtsport':'Train je vechtsport','Fietsen':'Maak een gerichte fietsrit','Zwemmen':'Ga zwemmen'},suggest:['Slaap','Voeding','Conditie','Herstel','Mentale weerbaarheid'],pillar:'Fysiek'},guardian:{name:'DE HOEDER',sub:'VERANTWOORDELIJKHEID',color:'#F5C400',icon:'⬡',image:'assets/archetypes/Hoeder.png',tag:'Breng rust waar anderen op kunnen bouwen.',intro:'Een huis, relatie, gezin, vriendschappen, geld en een agenda onderhouden zichzelf verdomd slecht. De Hoeder probeert niet alles te controleren. Hij zorgt vooral dat hij geen extra chaos toevoegt.',question:'Waar moet jij meer rust en verantwoordelijkheid brengen?',anchor:'Waar moet jij meer rust brengen?',choices:['In mijn hoofd','In mijn huis','In mijn relatie','In mijn gezin','In mijn financiën','In mijn agenda','Anders'],actions:{'In mijn hoofd':'Plan bewust een moment zonder ruis','In mijn huis':'Pak één stuk chaos of achterstallig onderhoud aan','In mijn relatie':'Plan bewust onverdeelde tijd met je partner','In mijn gezin':'Plan bewust onverdeelde tijd met je gezin','In mijn financiën':'Bekijk je financiën en stuur één ding bij','In mijn agenda':'Plan je week en schrap onnodige ruis'},suggest:['Aanwezig zijn','Financiën','Relatie','Gezin','Orde'],pillar:'Relaties'},craftsman:{name:'DE VAKMAN',sub:'MEESTERSCHAP',color:'#3978A6',icon:'⚒',image:'assets/archetypes/Vakman.png',tag:'Bouw meesterschap dat ergens toe dient.',intro:'Een vakman werd uiteindelijk op iets simpels beoordeeld: kon hij zijn vak of niet? Niet hoeveel hij erover gelezen had, maar wat hij daadwerkelijk kon maken, oplossen of uitvoeren.',question:'Wat moet jij leren om beter te worden in wat je doet?',anchor:'Leer wat nodig is. Niet alleen wat leuk is.',choices:['Vakinhoudelijke kennis','Praktische vaardigheid','Communicatie','Leiderschap','Technologie','Schrijven / spreken','Iets waar ik nu slecht in ben','Anders'],actions:{'Vakinhoudelijke kennis':'Werk gericht aan kennis die je vak beter maakt','Praktische vaardigheid':'Oefen bewust één praktische vaardigheid','Communicatie':'Oefen bewust een communicatievaardigheid','Leiderschap':'Werk gericht aan één leiderschapsvaardigheid','Technologie':'Leer en oefen een technologie die je nodig hebt','Schrijven / spreken':'Train bewust je schrijven of spreken','Iets waar ik nu slecht in ben':'Oefen bewust iets wat je nu nog niet goed kunt'},suggest:['Gericht leren','Oefenen','Feedback vragen','Deep work','Vakliteratuur'],pillar:'Ontwikkeling'}};
-let draft={path:null,anchor:null,action:null,freq:3,extras:[]},browseOnly=false;
-const state=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}};const saveState=x=>localStorage.setItem(KEY,JSON.stringify(x));const art=p=>`<img src="${p.image}" alt="${p.name}" loading="eager">`;
-function shell(html){let o=document.getElementById('v34Onboarding');if(!o){o=document.createElement('div');o.id='v34Onboarding';o.className='p34-overlay';document.body.appendChild(o)}o.innerHTML=`<main class="p34-shell">${html}</main>`;return o}
-function reveal(k,next){const p=paths[k];let x=document.createElement('div');x.className='p34-reveal';x.style.setProperty('--path',p.color);x.innerHTML=`<img src="${p.image}" alt=""><div><small>${p.sub}</small><h1>${p.name}</h1></div>`;document.body.appendChild(x);const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;setTimeout(()=>{x.classList.add('out');setTimeout(()=>{x.remove();next()},reduce?50:450)},reduce?150:2200)}
-function choose(){browseOnly=false;draft={path:null,anchor:null,action:null,freq:3,extras:[]};renderChoices()}
-function browse(){browseOnly=true;draft={path:null,anchor:null,action:null,freq:3,extras:[]};renderChoices()}
-function renderChoices(){const title=browseOnly?'Bekijk de paden':'Waar ligt het werk?';const lead=browseOnly?'Lees rustig terug waar ieder pad voor staat. Je huidige 30-dagenfocus blijft gewoon staan.':'Je kunt aan tien dingen tegelijk werken. Meestal betekent dat vooral dat er nergens echt iets verandert. Kies voor de komende <b>30 dagen</b> één hoofdfocus.';const o=shell(`${browseOnly?'<button class="p34-back" data-return>TERUG NAAR MIJN PAD</button>':''}<div class="p34-kicker">MANTHOS HABITS</div><h1>${title}</h1><p class="p34-lead">${lead}</p><div class="p34-cards">${Object.entries(paths).map(([k,p])=>`<button class="p34-card ${k}" data-path="${k}" style="--path:${p.color}"><span class="p34-art">${art(p)}</span><b>${p.name}</b><small class="p34-cardline">${p.tag}</small><span class="p34-cardcta">BEKIJK DIT PAD</span></button>`).join('')}</div><p class="p34-foot"><b>Je bent niet je pad.</b> Je kiest alleen waar de komende 30 dagen het meeste werk ligt.</p>`);o.querySelector('[data-return]')?.addEventListener('click',()=>{o.remove();window.myPath?.()});o.querySelectorAll('[data-path]').forEach(b=>b.onclick=()=>reveal(b.dataset.path,()=>detail(b.dataset.path)))}
-function detail(k){draft.path=k;const p=paths[k],o=shell(`<button class="p34-back">${browseOnly?'ALLE PADEN':'ANDERE PADEN'}</button><section class="p34-detail" style="--path:${p.color}"><div class="p34-hero"><div class="p34-heroart ${k}">${art(p)}</div><div><small>${p.sub}</small><h1>${p.name}</h1><b>${p.tag}</b></div></div><p>${p.intro}</p><blockquote>${p.question}</blockquote>${browseOnly?'<button class="p34-confirm" data-dashboard>TERUG NAAR MIJN PAD</button>':`<div class="p34-anchor"><small>KIES WAAR HET WERK LIGT</small><h2>${p.anchor}</h2><div class="p34-options">${p.choices.map(x=>`<button data-anchor="${x}">${x}</button>`).join('')}</div></div><button class="p34-confirm" disabled>DIT PAD PAST NU BIJ MIJ</button>`}</section>`);o.querySelector('.p34-back').onclick=renderChoices;if(browseOnly){o.querySelector('[data-dashboard]').onclick=()=>{o.remove();window.myPath?.()};return}o.querySelectorAll('[data-anchor]').forEach(b=>b.onclick=()=>{let v=b.dataset.anchor,a;if(v==='Anders'){v=prompt('Waar wil jij de komende 30 dagen aan werken?');if(!v||!v.trim())return;v=v.trim();a=prompt('Wat ga je daarvoor concreet doen?');if(!a||!a.trim())return;a=a.trim()}else a=p.actions[v]||v;draft.anchor=v;draft.action=a;o.querySelectorAll('[data-anchor]').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');b.textContent=v;o.querySelector('.p34-confirm').disabled=false});o.querySelector('.p34-confirm').onclick=principle}
-function principle(){const p=paths[draft.path],o=shell(`<section class="p34-principle" style="--path:${p.color}"><div class="p34-kicker">ÉÉN DING NOG</div><h1>Je bent niet je pad.</h1><p>Je bent geen Krijger, Hoeder of Vakman. Een capabele man heeft iets van alle drie nodig.</p><p>Je hebt alleen besloten dat bij <b>${p.name.replace('DE ','')}</b> de komende 30 dagen het meeste werk ligt.</p><blockquote>Focus op één.<br>Verwaarloos de rest niet.</blockquote><button class="p34-confirm">BOUW MIJN 30 DAGEN</button><button class="p34-back p34-lowback">TERUG</button></section>`);o.querySelector('.p34-confirm').onclick=build;o.querySelector('.p34-lowback').onclick=()=>detail(draft.path)}
-function build(){const p=paths[draft.path],o=shell(`<section class="p34-build" style="--path:${p.color}"><button class="p34-back">TERUG</button><div class="p34-kicker">30 DAGEN ${p.name.replace('DE ','')}</div><h1>Maak het van jou.</h1><div class="p34-chosen"><span>${p.icon}</span><div><small>JOUW FOCUS</small><b>${draft.anchor}</b><em>${draft.action}</em></div></div><h3>Hoe vaak wil je dit per week doen?</h3><p class="p34-actionline">${draft.action}</p><div class="p34-freq">${[1,2,3,4,5,6,7].map(n=>`<button data-freq="${n}" class="${n===draft.freq?'selected':''}">${n}</button>`).join('')}</div><h3>Wat wil je eventueel nog meenemen?</h3><p class="p34-muted">Dit zijn aandachtspunten, geen extra tellers. Kies maximaal drie.</p><div class="p34-chips">${p.suggest.map(x=>`<button data-extra="${x}" class="${draft.extras.includes(x)?'selected':''}">+ ${x}</button>`).join('')}<button data-own>+ Eigen aandachtspunt</button></div><button class="p34-confirm">START MIJN 30 DAGEN</button></section>`);o.querySelector('.p34-back').onclick=principle;o.querySelectorAll('[data-freq]').forEach(b=>b.onclick=()=>{draft.freq=+b.dataset.freq;o.querySelectorAll('[data-freq]').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')});o.querySelectorAll('[data-extra]').forEach(b=>b.onclick=()=>{const v=b.dataset.extra;if(draft.extras.includes(v))draft.extras=draft.extras.filter(x=>x!==v);else if(draft.extras.length<3)draft.extras.push(v);b.classList.toggle('selected',draft.extras.includes(v))});o.querySelector('[data-own]').onclick=()=>{const v=prompt('Welk aandachtspunt wil je meenemen?');if(v&&v.trim()&&draft.extras.length<3){draft.extras.push(v.trim());build()}};o.querySelector('.p34-confirm').onclick=finish}
-function addHabits(p){if(typeof S==='undefined'||!S.habits||!S.habits[p.pillar])return;const exists=(S.habits[p.pillar]||[]).some(h=>h.name===draft.action);if(!exists)S.habits[p.pillar].push({id:p.pillar+Date.now()+Math.random(),name:draft.action,target:draft.freq,v34Primary:true});if(typeof save==='function')save()}
-function finish(){const now=new Date(),end=new Date(now);end.setDate(end.getDate()+30);const p=paths[draft.path];addHabits(p);saveState({path:draft.path,anchor:draft.anchor,action:draft.action,frequency:draft.freq,extras:[...draft.extras],start:now.toISOString(),end:end.toISOString(),cycles:1,history:[]});apply();document.getElementById('v34Onboarding')?.remove();window.dispatchEvent(new CustomEvent('manthos:path-selected',{detail:state()}));if(typeof home==='function')home()}
-function apply(){const s=state();if(!s)return false;const p=paths[s.path];if(p){document.documentElement.style.setProperty('--v34-accent',p.color);document.body.dataset.v34Path=s.path}return true}window.MANTHOS_PATHS={paths,state,choose,browse,apply,reset:()=>{localStorage.removeItem(KEY);choose()}};function init(){if(!apply())setTimeout(choose,900)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+const paths={warrior:{name:'DE KRIJGER',sub:'CAPACITEIT',color:'#A73348',icon:'⚔',image:'assets/archetypes/Krijger-card.webp',tag:'Bouw capaciteit die jij en je omgeving waard zijn.',intro:'Vroeger kon je het je simpelweg niet veroorloven om fysiek totaal nutteloos te zijn. Tegenwoordig kan dat prima. Comfort is mooi, totdat je lichaam iets moet kunnen.',question:'Is jouw lichaam en hoofd nog in staat om te leveren als het nodig is?',anchor:'Een Krijger moet kunnen bewegen.',choices:['Krachttraining','Hardlopen','Wandelen','Vechtsport','Fietsen','Zwemmen','Anders'],actions:{'Krachttraining':'Doe een gerichte krachttraining','Hardlopen':'Ga bewust hardlopen','Wandelen':'Maak een stevige wandeling','Vechtsport':'Train je vechtsport','Fietsen':'Maak een gerichte fietsrit','Zwemmen':'Ga zwemmen'},suggest:['Slaap','Voeding','Conditie','Herstel','Mentale weerbaarheid'],pillar:'Fysiek'},guardian:{name:'DE HOEDER',sub:'VERANTWOORDELIJKHEID',color:'#F5C400',icon:'⬡',image:'assets/archetypes/Hoeder-card.webp',tag:'Breng rust waar anderen op kunnen bouwen.',intro:'Een huis, relatie, gezin, vriendschappen, geld en een agenda onderhouden zichzelf verdomd slecht. De Hoeder probeert niet alles te controleren. Hij zorgt vooral dat hij geen extra chaos toevoegt.',question:'Waar moet jij meer rust en verantwoordelijkheid brengen?',anchor:'Waar moet jij meer rust brengen?',choices:['In mijn hoofd','In mijn huis','In mijn relatie','In mijn gezin','In mijn financiën','In mijn agenda','Anders'],actions:{'In mijn hoofd':'Plan bewust een moment zonder ruis','In mijn huis':'Pak één stuk chaos of achterstallig onderhoud aan','In mijn relatie':'Plan bewust onverdeelde tijd met je partner','In mijn gezin':'Plan bewust onverdeelde tijd met je gezin','In mijn financiën':'Bekijk je financiën en stuur één ding bij','In mijn agenda':'Plan je week en schrap onnodige ruis'},suggest:['Aanwezig zijn','Financiën','Relatie','Gezin','Orde'],pillar:'Relaties'},craftsman:{name:'DE VAKMAN',sub:'MEESTERSCHAP',color:'#3978A6',icon:'⚒',image:'assets/archetypes/Vakman-card.webp',tag:'Bouw meesterschap dat ergens toe dient.',intro:'Een vakman werd uiteindelijk op iets simpels beoordeeld: kon hij zijn vak of niet? Niet hoeveel hij erover gelezen had, maar wat hij daadwerkelijk kon maken, oplossen of uitvoeren.',question:'Wat moet jij leren om beter te worden in wat je doet?',anchor:'Leer wat nodig is. Niet alleen wat leuk is.',choices:['Vakinhoudelijke kennis','Praktische vaardigheid','Communicatie','Leiderschap','Technologie','Schrijven / spreken','Iets waar ik nu slecht in ben','Anders'],actions:{'Vakinhoudelijke kennis':'Werk gericht aan kennis die je vak beter maakt','Praktische vaardigheid':'Oefen bewust één praktische vaardigheid','Communicatie':'Oefen bewust een communicatievaardigheid','Leiderschap':'Werk gericht aan één leiderschapsvaardigheid','Technologie':'Leer en oefen een technologie die je nodig hebt','Schrijven / spreken':'Train bewust je schrijven of spreken','Iets waar ik nu slecht in ben':'Oefen bewust iets wat je nu nog niet goed kunt'},suggest:['Gericht leren','Oefenen','Feedback vragen','Deep work','Vakliteratuur'],pillar:'Ontwikkeling'}};
+let draft,browseOnly=false;
+const copy={
+  warrior:'Train, beweeg of werk aan je herstel.',
+  guardian:'Pak iets aan in je gezin, thuis of in je agenda.',
+  craftsman:'Leer of oefen iets dat je beter maakt in je werk.'
+};
+const state=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}};
+const saveState=x=>localStorage.setItem(KEY,JSON.stringify(x));
+function safe(value){return typeof esc==='function'?esc(value):''}
+function shell(html){
+  let o=document.getElementById('v34Onboarding');
+  if(!o){o=document.createElement('div');o.id='v34Onboarding';o.className='p34-overlay';document.body.appendChild(o)}
+  o.innerHTML=`<section class="p34-shell" aria-label="Kies je 30-dagenfocus">${html}</section>`;
+  o.scrollTop=0;
+  document.querySelector('.app')?.setAttribute('inert','');
+  document.querySelector('.bottom')?.setAttribute('inert','');
+  o.querySelector('h1')?.focus({preventScroll:true});
+  return o;
+}
+function close(){
+  document.getElementById('v34Onboarding')?.remove();
+  document.querySelector('.app')?.removeAttribute('inert');
+  document.querySelector('.bottom')?.removeAttribute('inert');
+}
+function choose(){browseOnly=false; draft={path:null,action:null,freq:3};renderChoices()}
+function browse(){browseOnly=true; draft={path:null,action:null,freq:3};renderChoices()}
+function renderChoices(){
+  const returning=Boolean(paths[state()?.path]);
+  const lead=browseOnly?'Bekijk de drie paden. Je huidige plan blijft staan.':'Kies één haalbare gewoonte. Hou bij hoe vaak je die doet en zie na een week wat werkt.';
+  const o=shell(`${returning?'<button type="button" class="p34-back" data-return>Terug naar mijn pad</button>':''}
+    <div class="p34-kicker">MANTHOS HABITS · ${browseOnly?'DE DRIE PADEN':'STAP 1 VAN 2'}</div>
+    <h1 tabindex="-1">${browseOnly?'Waar staat elk pad voor?':'Eén gewoonte. 30 dagen.'}</h1>
+    <p class="p34-lead">${lead}</p>
+    <div class="p34-cards">${Object.entries(paths).map(([k,p])=>`
+      <button type="button" class="p34-card ${k}" data-path="${k}" style="--path:${p.color}">
+        <span class="p34-art"><img src="${p.image}" alt="" decoding="async"></span>
+        <span class="p34-cardcontent"><b>${p.name}</b><small class="p34-cardline">${copy[k]}</small></span><span class="p34-next" aria-hidden="true">→</span>
+      </button>`).join('')}</div>
+    <p class="p34-foot">Gratis te gebruiken, zonder account. Je voortgang blijft op dit apparaat.</p>`);
+  o.querySelector('[data-return]')?.addEventListener('click',()=>{close();window.myPath?.()});
+  o.querySelectorAll('[data-path]').forEach(b=>b.onclick=()=>detail(b.dataset.path));
+}
+function detail(k){
+  if(draft.path!==k) draft={path:k,action:null,freq:3};
+  const p=paths[k], options=p.choices.filter(x=>x!=='Anders');
+  const o=shell(`<section class="p34-detail" style="--path:${p.color}">
+    <button type="button" class="p34-back" data-back>← Andere paden</button>
+    <header class="p34-detailintro"><div class="p34-kicker">${browseOnly?p.sub:'STAP 2 VAN 2 · '+p.name}</div>
+    <h1 tabindex="-1">${browseOnly?p.name:'Wat ga je doen?'}</h1>
+    <p class="p34-lead">${browseOnly?p.tag:'Kies iets dat ook lukt in een drukke week.'}</p></header>
+    ${browseOnly?`<p>${p.intro}</p><blockquote>${p.question}</blockquote><button class="p34-confirm" data-done>Terug naar mijn pad</button>`:`
+    <form class="p34-plan">
+      <fieldset><legend>Kies je gewoonte</legend><div class="p34-options">
+        ${options.map(x=>`<label class="p34-choice"><input type="radio" name="habit" value="${safe(x)}" ${draft.action===x?'checked':''} required><span>${safe(x)}</span></label>`).join('')}
+        <label class="p34-choice"><input type="radio" name="habit" value="Anders" ${draft.action==='Anders'?'checked':''} required><span>Eigen gewoonte</span></label>
+      </div></fieldset>
+      <label class="p34-custom" ${draft.action==='Anders'?'':'hidden'}>Schrijf op wat je gaat doen
+        <input name="custom" maxlength="80" placeholder="Bijv. na het eten 10 minuten wandelen" value="${safe(draft.custom)}">
+      </label>
+      <p class="p34-actionexample" aria-live="polite"></p>
+      <label class="p34-frequency">Hoe vaak per week?
+        <select name="frequency">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${n===draft.freq?'selected':''}>${n}× per week</option>`).join('')}</select>
+      </label>
+      <button class="p34-confirm" type="submit">Start mijn 30 dagen</button>
+    </form>`}
+  </section>`);
+  o.querySelector('[data-back]').onclick=renderChoices;
+  if(browseOnly){o.querySelector('[data-done]').onclick=()=>{close();window.myPath?.()};return}
+  const form=o.querySelector('form'),custom=form.elements.custom,example=form.querySelector('.p34-actionexample');
+  function update(focus=false){
+    draft.action=form.elements.habit.value;
+    draft.freq=Number(form.elements.frequency.value);
+    draft.custom=custom.value;
+    const own=draft.action==='Anders';
+    custom.closest('label').hidden=!own;
+    custom.required=own;
+    example.textContent=!own&&p.actions[draft.action]?`Jouw actie: ${p.actions[draft.action]}.`:'';
+    if(own&&focus)custom.focus();
+  }
+  form.addEventListener('change',e=>update(e.target.name==='habit'));
+  form.addEventListener('input',e=>{if(e.target===custom)custom.setCustomValidity('')});
+  form.onsubmit=e=>{
+    e.preventDefault();update();
+    const action=draft.action==='Anders'?draft.custom.trim():p.actions[draft.action];
+    if(!action){custom.setCustomValidity('Vul een concrete gewoonte in.');custom.reportValidity();return}
+    finish(p,action);
+  };
+  update();
+}
+function finish(p,action){
+  const now=new Date(),end=new Date(now),previous=state(),originalTarget=Number(draft.freq);
+  end.setDate(end.getDate()+30);
+  const rows=S.habits[p.pillar]||(S.habits[p.pillar]=[]);
+  let habit=rows.find(h=>h.name===action);
+  if(!habit){habit={id:p.pillar+Date.now()+Math.random(),name:action,target:originalTarget,v34Primary:true};rows.push(habit)}
+  save();
+  saveState({path:draft.path,anchor:draft.action==='Anders'?action:draft.action,action,habitId:habit.id,frequency:originalTarget,extras:[],start:now.toISOString(),end:end.toISOString(),cycles:(previous?.cycles||0)+1,history:previous?.history||[]});
+  apply();close();
+  window.dispatchEvent(new CustomEvent('manthos:path-selected',{detail:state()}));
+}
+function apply(){
+  const p=paths[state()?.path];
+  if(!p)return false;
+  document.documentElement.style.setProperty('--v34-accent',p.color);
+  document.body.dataset.v34Path=state().path;
+  return true;
+}
+window.MANTHOS_PATHS={paths,state,choose,browse,apply};
+function init(){if(!apply())choose()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

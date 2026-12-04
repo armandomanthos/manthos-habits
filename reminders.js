@@ -1,0 +1,188 @@
+(() => {
+  'use strict';
+  const base = new URL('./', document.currentScript.src);
+  const localKey = 'manthos.habits.reminder.v1';
+  const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const support = isSecureContext && 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Amsterdam';
+  let api = null, registration = null, serverKey = null, loaded = false, busy = false, enabled = false, activeCard, notice = '', syncError = false;
+  const read = () => {
+    try { return JSON.parse(localStorage.getItem(localKey)) || {}; } catch { return {}; }
+  };
+  const write = data => localStorage.setItem(localKey, JSON.stringify(data));
+  function opaqueToken() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  function publicKey(encoded) {
+    return Uint8Array.from(atob(encoded.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  }
+  async function request(path, data) {
+    if (!api) throw new Error('api not configured');
+    const result = await fetch(new URL(path, api), {
+      method: data ? 'POST' : 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+      headers: data ? { 'Content-Type': 'application/json' } : {},
+      body: data ? JSON.stringify(data) : undefined
+    });
+    if (!result.ok) throw new Error('request failed: ' + result.status);
+    return result.json();
+  }
+  function statusText() {
+    if (!loaded) return 'Beschikbaarheid van pushmeldingen controleren…';
+    if (ios && !installed) return 'Voor push op iPhone of iPad: zet de app eerst op je beginscherm en open hem via het Manthos-icoon.';
+    if (!support) return 'Deze browser ondersteunt geen pushmeldingen voor deze app.';
+    if (syncError) return 'De status van je pushherinnering is tijdelijk niet te controleren. Probeer het later opnieuw.';
+    if (!api || !registration || !serverKey) return 'Pushmeldingen zijn nog niet beschikbaar. Een kalenderherinnering kan wel.';
+    if (Notification.permission === 'denied') return 'Meldingen staan uit in je browser of toestelinstellingen.';
+    if (enabled) return 'Je dagelijkse pushherinnering staat aan op dit apparaat.';
+    return 'Je kiest zelf of je dagelijks een melding wilt. Je kunt die hier ook weer uitzetten.';
+  }
+  function update() {
+    if (!activeCard) return;
+    const permission = support && Notification.permission;
+    const configured = support && (!ios || installed) && api && serverKey && registration;
+    const { token } = read();
+    const [set, test, stop, cal] = ['set','test','stop','calendar'].map(k => activeCard.querySelector('[data-do="'+k+'"]'));
+    set.hidden = !(configured && permission !== 'denied');
+    set.textContent = enabled ? 'Tijd opslaan' : 'Push aanzetten';
+    test.hidden = !(configured && enabled && permission === 'granted');
+    stop.hidden = !(configured && token);
+    [set,test,stop,cal].forEach(b => { b.disabled = busy; });
+    activeCard.querySelector('[data-status]').textContent = statusText();
+    activeCard.querySelector('[data-notice]').textContent = notice;
+  }
+  function mount() {
+    const target = document.getElementById('manthos-reminders');
+    if (!target || target.querySelector('.mh-reminders')) return;
+    const card = document.createElement('details');
+    card.className = 'mh-reminders';
+    card.innerHTML = `<summary>Dagelijkse herinnering</summary>
+      <p data-status></p>
+      <form>
+        <label>Tijd op dit apparaat <input type="time" required value="19:00"></label>
+        <div class="mh-reminder-controls">
+          <button type="submit" data-do="set" hidden>Push aanzetten</button>
+          <button type="button" data-do="stop" hidden>Push uitzetten</button>
+          <button type="button" data-do="test" hidden>Testmelding sturen</button>
+          <button type="button" data-do="calendar">Kalenderherinnering downloaden</button>
+        </div>
+      </form>
+      <p>Alleen een herinnering om je acties bij te houden. Je gewoontes en voortgang worden niet gedeeld voor pushmeldingen.</p>
+      <p data-notice role="status" aria-live="polite"></p>`;
+    target.append(card);
+    activeCard = card;
+    const form = card.querySelector('form'), time = card.querySelector('input');
+    const savedTime = read().time;
+    if (/^\d{2}:\d{2}$/.test(savedTime || '')) time.value = savedTime;
+    form.addEventListener('submit', event => { event.preventDefault(); void enable(time.value); });
+    card.querySelector('[data-do=stop]').addEventListener('click', () => void disable());
+    card.querySelector('[data-do=test]').addEventListener('click', () => void test());
+    card.querySelector('[data-do=calendar]').addEventListener('click', () => calendar(time.value));
+    update();
+  }
+  async function action(run, failure) {
+    if (busy) return;
+    busy = true;
+    notice = '';
+    update();
+    try { await run(); } catch { notice = failure; }
+    finally { busy = false; update(); }
+  }
+  function enable(time) {
+    if (!api || !registration || !serverKey || !/^\d{2}:\d{2}$/.test(time)) return;
+    return action(async () => {
+      // The permission call is made directly in response to the submit gesture,
+      // before waiting for a network request or the service worker.
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') { notice = 'Er is geen toestemming gegeven voor pushmeldingen.'; return; }
+      const previous = read();
+      const token = previous.token || opaqueToken();
+      write({ ...previous, token });
+      const old = await registration.pushManager.getSubscription();
+      const subscription = old || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey(serverKey) });
+      try {
+        await request('v1/subscribe', { token, subscription: subscription.toJSON(), time, zone });
+      } catch (error) {
+        if (!old) await subscription.unsubscribe().catch(() => {});
+        throw error;
+      }
+      enabled = true;
+      syncError = false;
+      write({ token, time });
+      notice = 'Je herinnering is opgeslagen voor ' + time + '.';
+    }, 'Opslaan is niet bevestigd. Controleer je verbinding en probeer opnieuw.');
+  }
+  function disable() {
+    return action(async () => {
+      const current = read();
+      if (current.token) await request('v1/unsubscribe', { token: current.token });
+      enabled = false;
+      syncError = false;
+      write({ time: current.time });
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) await subscription.unsubscribe().catch(() => {});
+      notice = 'Pushherinneringen staan uit.';
+    }, 'Uitschakelen is niet bevestigd. Probeer opnieuw of blokkeer meldingen in je toestelinstellingen.');
+  }
+  function test() {
+    return action(async () => {
+      await request('v1/test', { token: read().token });
+      notice = 'De testmelding is verzonden naar je browser. Geef het even de tijd.';
+    }, 'De testmelding is niet verstuurd. Je kunt maximaal één testmelding per uur sturen.');
+  }
+  function calendar(time) {
+    if (!/^\d{2}:\d{2}$/.test(time)) return;
+    const selected = new Date();
+    const [hour, min] = time.split(':').map(Number);
+    selected.setHours(hour, min, 0, 0);
+    if (+selected <= Date.now()) selected.setDate(selected.getDate() + 1);
+    const n = v => String(v).padStart(2,'0');
+    const stamp = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+    const local = selected.getFullYear() + n(selected.getMonth()+1) + n(selected.getDate()) + 'T' + n(hour) + n(min) + '00';
+    const appUrl = base.href.replace(/[\r\n]/g, '');
+    const lines = [
+      'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Manthos//Habit Tracker//NL','CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT','UID:manthos-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@manthos.nl',
+      'DTSTAMP:' + stamp(new Date()),'DTSTART:' + local,'DURATION:PT5M','RRULE:FREQ=DAILY',
+      'SUMMARY:Manthos: vink je actie af','DESCRIPTION:Sta even stil bij je actie van vandaag.','URL:' + appUrl,
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Manthos: vink je actie af','TRIGGER:-PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''
+    ];
+    const url = URL.createObjectURL(new Blob([lines.join('\r\n')], {type:'text/calendar;charset=utf-8'}));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'manthos-herinnering.ics';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    notice = 'Open het gedownloade bestand en voeg het toe in je kalender. Daar kun je de herinnering ook weer verwijderen.';
+    update();
+  }
+  async function setup() {
+    if (!support || (ios && !installed)) { loaded = true; update(); return; }
+    try {
+      const result = await fetch(new URL('push-config.json', base), { cache:'no-store', credentials:'same-origin', signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined });
+      const config = await result.json();
+      if (!config.apiBase) return;
+      const proposed = new URL(config.apiBase, base);
+      if ((proposed.protocol !== 'https:' && !(proposed.protocol === 'http:' && ['localhost','127.0.0.1'].includes(proposed.hostname))) || proposed.username || proposed.password || proposed.hash || proposed.search) return;
+      if (!proposed.pathname.endsWith('/')) proposed.pathname += '/';
+      api = proposed;
+      const details = await request('v1/config');
+      if (!/^[\w-]{87}$/.test(details.vapidPublicKey)) return;
+      serverKey = details.vapidPublicKey;
+      registration = await Promise.race([navigator.serviceWorker.ready, new Promise(resolve => setTimeout(() => resolve(null), 6500))]);
+      const current = read();
+      if (current.token && registration) {
+        const [saved, local] = await Promise.all([request('v1/status', { token: current.token }), registration.pushManager.getSubscription()]);
+        enabled = Boolean(saved.enabled && local && Notification.permission === 'granted');
+        // If permission is revoked, stop server-side delivery when the app is next opened.
+        if (saved.enabled && !enabled) await request('v1/unsubscribe', { token: current.token });
+      }
+    } catch { if (read().token) syncError = true; }
+    finally { loaded = true; update(); }
+  }
+  new MutationObserver(list => {
+    if (list.some(record => Array.from(record.addedNodes).some(node => node.nodeType === 1 && (node.id === 'manthos-reminders' || node.querySelector('#manthos-reminders'))))) mount();
+  }).observe(document.body, { childList: true, subtree: true });
+  mount();
+  void setup();
+})();

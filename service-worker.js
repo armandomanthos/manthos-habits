@@ -1,4 +1,4 @@
-const CACHE = 'manthos-habits-v3-5-1';
+const CACHE = 'manthos-habits-v3-5-2';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './v33-content.css', './v33-content.js', './v331-install.css', './v331-install.js',
@@ -9,7 +9,9 @@ const ASSETS = [
 ];
 const scope = new URL(self.registration.scope);
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // Revalidate every precached asset so an update cannot copy the previous shell out of the HTTP cache.
+  const requests = ASSETS.map(asset => new Request(new URL(asset, scope), { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(requests)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
@@ -25,17 +27,18 @@ self.addEventListener('fetch', event => {
   const isHtml = request.mode === 'navigate' || url.pathname.endsWith('/index.html');
   const networkFirst = isHtml || /\.(css|js)$/.test(url.pathname) || url.pathname.endsWith('/manifest.json');
   const refresh = async () => {
-    const response = await fetch(request);
+    const response = await fetch(request, networkFirst ? { cache: 'no-cache' } : undefined);
     if (!response.ok) return response;
     const cache = await caches.open(CACHE);
     await cache.put(request, response.clone()).catch(() => {});
     return response;
   };
+  const matchCurrent = async item => (await caches.open(CACHE)).match(item);
   if (networkFirst) {
-    event.respondWith(refresh().catch(async () => (await caches.match(request)) ||
-      (isHtml && await caches.match('./index.html')) || Response.error()));
+    event.respondWith(refresh().catch(async () => (await matchCurrent(request)) ||
+      (isHtml && await matchCurrent(new URL('index.html', scope))) || Response.error()));
   } else {
-    event.respondWith(caches.match(request).then(result => result || refresh()));
+    event.respondWith(matchCurrent(request).then(result => result || refresh()));
   }
 });
 self.addEventListener('push', event => {

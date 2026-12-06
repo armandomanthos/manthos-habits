@@ -229,6 +229,67 @@ function bindFocus(main,habit,rerender){
     focus?.focus({preventScroll:true});
   });
 }
+const quotePaths={
+  warrior:{label:'De Krijger',ink:'#f08b9e',shape:'<path d="M5 19 18 6m-2 2 2-4 4-2-2 4-4 2M4 13l7 7M7 16l-4 4m0 0 1 1"/>'},
+  guardian:{label:'De Hoeder',ink:'#f3d366',shape:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>'},
+  craftsman:{label:'De Vakman',ink:'#86bdf6',shape:'<path d="M12 5c-2-2-5-2-9-1v15c4-1 7-1 9 1 2-2 5-2 9-1V4c-4-1-7-1-9 1zm0 0v15"/>'}
+};
+const quoteEntries=id=>window.MANTHOS_DAILY_QUOTES?.[id]||[];
+const dayIndex=()=>Math.floor((dateStamp(new Date())-Date.UTC(2026,11,6))/86400000);
+function currentQuote(id){
+  const entries=quoteEntries(id),n=entries.length;
+  return n?entries[((dayIndex()%n)+n)%n]:null;
+}
+const quoteIcon=t=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t.shape}</svg>`;
+function quoteBody(entry){
+  let link='';
+  try{
+    const url=new URL(entry.url);
+    if(url.protocol==='https:'&&!url.username&&!url.password)
+      link=` <a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Bron: ${esc(entry.source)}">Bron <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 11 5m-4 0h4v4"/></svg></a>`;
+  }catch{ /* The attribution remains visible even if the reference is unavailable. */ }
+  return `<blockquote>“${esc(entry.text)}”</blockquote><p class="mh-quote-author">${esc(entry.author)}${link}</p>`;
+}
+function quotePanel(id){
+  const t=quotePaths[id],entry=currentQuote(id);
+  if(!t||!entry)return '';
+  return `<section class="mh-quote" style="--quote-ink:${t.ink}" aria-labelledby="mh-quote-heading">
+    <h2 id="mh-quote-heading">${quoteIcon(t)} Dagquote <span>· ${t.label}</span></h2>
+    <div data-daily-quote="${id}" data-quote-day="${dayIndex()}">${quoteBody(entry)}</div>
+    <details class="mh-quote-library"><summary>Quotebibliotheek</summary>
+      <label><span data-quote-mark>${quoteIcon(t)}</span>Kies een pad <select data-quote-select>${Object.entries(quotePaths).map(([k,v])=>`<option value="${k}"${k===id?' selected':''}>${v.label}</option>`).join('')}</select></label>
+      <ul data-quote-list></ul>
+    </details>
+  </section>`;
+}
+function bindQuotePanel(main){
+  const shelf=main.querySelector('.mh-quote-library');
+  if(!shelf)return;
+  const sel=shelf.querySelector('[data-quote-select]'),list=shelf.querySelector('[data-quote-list]');
+  let rendered='';
+  const update=()=>{
+    if(!shelf.open||rendered===sel.value)return;
+    rendered=sel.value;
+    const mark=shelf.querySelector('[data-quote-mark]'),path=quotePaths[rendered];
+    if(mark&&path){mark.innerHTML=quoteIcon(path);mark.style.color=path.ink;}
+    list.innerHTML=quoteEntries(rendered).map(x=>`<li>${quoteBody(x)}</li>`).join('');
+  };
+  shelf.addEventListener('toggle',update);
+  sel.addEventListener('change',update);
+}
+let midnightRefresh;
+function refreshDailyQuote(){
+  clearTimeout(midnightRefresh);
+  const el=document.querySelector('[data-daily-quote]');
+  if(!el)return;
+  if(el.dataset.quoteDay!==String(dayIndex())){
+    const entry=currentQuote(el.dataset.dailyQuote);
+    if(entry){el.innerHTML=quoteBody(entry);el.dataset.quoteDay=String(dayIndex());}
+  }
+  const next=new Date();next.setHours(24,0,0,80);
+  midnightRefresh=setTimeout(refreshDailyQuote,Math.max(100,+next-Date.now()));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDailyQuote();});
 function openDashboard(focus=false){
   const s=pathState(),p=pathMeta(),main=document.getElementById('main');
   if(!s||!p||!main)return;
@@ -248,7 +309,10 @@ function openDashboard(focus=false){
       <summary>Mijn doelen ${planned.length?`<span class="mh-summary-meta">${planned.length} ingevuld</span>`:''}</summary>
       ${planned.length?`<ul class="mh-goals">${planned.map(([id,label])=>`<li><b>${label}</b><span>${esc(S.goals[id])}</span></li>`).join('')}</ul>`:''}
       <button type="button" class="v34-undo" data-route="goals">${planned.length?'Doelen aanpassen':'Doel toevoegen'}</button>
-    </details>`;
+    </details>
+    ${quotePanel(s.path)}`;
+  bindQuotePanel(main);
+  refreshDailyQuote();
   bindFocus(main,habit,openDashboard);
   main.querySelector('[data-route=today]')?.addEventListener('click',()=>openToday(true));
   main.querySelector('[data-route=goals]').onclick=()=>{
@@ -338,9 +402,22 @@ function myPath(){
   avatar();
 }
 function how(){document.getElementById('main').innerHTML=`<button class="v34-backbtn" onclick="myPath()">← Mijn pad</button><div class="eyebrow">HOE WERKT HET?</div><h1>Hou het simpel.</h1><div class="v34-howgrid"><div><span>◎</span><b>RICHTING</b><p>Kies 30 dagen waar het werk ligt.</p></div><div><span>↻</span><b>HERHALING</b><p>Maak gedrag klein en concreet.</p></div><div><span>✓</span><b>DOEN</b><p>Registreer wat je echt uitvoert.</p></div><div><span class="v34-barsicon"><i></i><i></i><i></i></span><b>VOORTGANG</b><p>Kijk terug, zie je patroon en stuur bij.</p></div></div><section class="v34-why"><div class="eyebrow">WAAROM WERKT DIT?</div><h2>Gedrag groeit beter in een duidelijke omgeving.</h2><p>Een tracker maakt zichtbaar wat je daadwerkelijk doet. Maar alleen informatie verandert weinig. Richting, herhaling, terugkijken en mensen om je heen die dezelfde standaard serieus nemen maken gedrag sterker en beter vol te houden.</p><p>Daarom staat Manthos Habits niet los van Manthos. De tracker helpt je koers houden. De community voegt ritme, gesprekken en een sterke cultuur toe. Je hoeft geen lid te zijn om deze tracker te gebruiken, maar als je merkt dat je meer uit je omgeving wilt halen, kun je gratis aansluiten.</p><button class="v34-whybtn" onclick="window.open('${COMMUNITY}','_blank')"><img src="${NU_IMG}" alt="Manthos NU"><span>BEKIJK MANTHOS NU GRATIS</span></button></section><details class="v34-details"><summary>Gegevens & onderbouwing</summary><p>Je trackerdata staat lokaal op dit apparaat. Wis je browser- of appgegevens, dan kan die lokale data verloren gaan.</p></details>`}
-function installOverrides(firstAction=false){window.chg=registerPillarAction;window.home=homeV34;window.tracker=trackerV34;window.trackerV34=trackerV34;window.myPath=myPath;window.v34How=how;window.browsePaths=browsePaths;window.changePath=changePath;window.addFocusHabit=addFocusHabit;window.review=progressReview;document.getElementById('v34Reset')?.remove();buildHeader();updateBottom();document.getElementById('v34Trigger')?.remove();if(pathState()){if(firstAction||location.hash==='#vandaag')openToday();else openDashboard()}}
+function openTodayFromLink(){
+  if(location.hash!=='#vandaag'||!pathState())return false;
+  try{history.replaceState(history.state,'',location.pathname+location.search);}catch{ /* A notification can still open Vandaag. */ }
+  openToday(true);
+  return true;
+}
+function installOverrides(fromPlan=false){
+  window.chg=registerPillarAction;window.home=homeV34;window.tracker=trackerV34;window.trackerV34=trackerV34;
+  window.myPath=myPath;window.v34How=how;window.browsePaths=browsePaths;window.changePath=changePath;
+  window.addFocusHabit=addFocusHabit;window.review=progressReview;
+  document.getElementById('v34Reset')?.remove();buildHeader();updateBottom();document.getElementById('v34Trigger')?.remove();
+  if(pathState()&&!openTodayFromLink())openDashboard(fromPlan===true);
+}
 navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.kind==='manthos-open-today')openToday(true)});
-window.addEventListener('hashchange',()=>{if(location.hash==='#vandaag')openToday(true)});
+window.addEventListener('hashchange',openTodayFromLink);
+window.addEventListener('pageshow',e=>{if(e.persisted&&pathState()&&!document.getElementById('v34Onboarding')&&!openTodayFromLink())openDashboard();});
 window.addEventListener('manthos:path-selected',()=>setTimeout(()=>installOverrides(true),0));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(installOverrides,50));else setTimeout(installOverrides,50);
 })();

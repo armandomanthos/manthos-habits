@@ -1,0 +1,17 @@
+{
+  "name": "manthos-habits-push",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {"enabled": false},
+  "triggers": {"crons": ["* * * * *"]},
+  "ratelimits": [{"name": "REGISTER_LIMIT", "namespace_id": "214701", "simple": {"limit": 25, "period": 60}}],
+  "queues": {
+    "producers": [{"binding": "OUTBOX", "queue": "manthos-habits-reminders"}],
+    "consumers": [{"queue": "manthos-habits-reminders", "max_batch_size": 1, "max_batch_timeout": 5, "max_retries": 1}]
+  },
+  "d1_databases": [{"binding": "DB", "database_name": "manthos-habits-push", "database_id": "00000000-0000-0000-0000-000000000001"}]
+}

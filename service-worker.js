@@ -1,4 +1,4 @@
-const CACHE = 'manthos-habits-v3-8-0';
+const CACHE = 'manthos-habits-v3-8-1';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './v33-content.css', './v33-content.js', './v331-install.css', './v331-install.js',

@@ -112,12 +112,22 @@ export function createWorker({now=Date.now,send=sendWebPush}={}){return {
         catch(e){if(String(e?.message).includes('UNIQUE constraint'))return fail(409,'existing_subscription');throw e;}
         return write.meta.changes?out({ok:true}):fail(503,'capacity');
       }
-      const s=await row(e,id,t);if(!s)return fail(404);
+      const s=await row(e,id,t);if(!s)return fail(404,'not_subscribed');
       const claim=await e.DB.prepare('UPDATE reminder SET test_after=? WHERE token_id=? AND test_after<=?').bind(t+day,id,t).run();
       if(!claim.meta.changes)return fail(429,'test_limit');
-      try{await e.OUTBOX.send({id,at:t,kind:'test'});}
-      catch{await e.DB.prepare('UPDATE reminder SET test_after=0 WHERE token_id=? AND test_after=?').bind(id,t+day).run();return fail(503);}
-      return out({ok:true});
+      const sub=subscription(JSON.parse(s.payload));
+      const status=sub?await send(sub,'test',e).catch(()=>0):0;
+      if(status>=200&&status<300)return out({ok:true,acceptedByProvider:true});
+      if(status===404||status===410){await drop(e,id,s.endpoint_id);return fail(410,'not_subscribed');}
+      if(status){
+        // Explicit provider rejection means the message wasn't accepted. Allow
+        // another user-triggered attempt after a cool-down, not after 24 hours.
+        await e.DB.prepare('UPDATE reminder SET test_after=? WHERE token_id=? AND test_after=?').bind(t+5*m,id,t+day).run();
+        return fail(502,status===401||status===403?'push_auth_rejected':'push_provider_rejected');
+      }
+      // A transport failure can mean an ambiguous acceptance; no background resend.
+      await e.DB.prepare('UPDATE reminder SET test_after=? WHERE token_id=? AND test_after=?').bind(t+15*m,id,t+day).run();
+      return fail(504,'push_unconfirmed');
     } catch {return fail(503);}
   },
   async scheduled(ev,e){

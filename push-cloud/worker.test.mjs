@@ -57,14 +57,18 @@ test('daily due jobs are per device; leases, date rollover, cancellation and dup
  x.change(m);await x.cron();await x.drain();assert.equal(x.sends.length,2);
  x.change(day-m);await x.cron();await x.drain();assert.equal(x.sends.length,3);
 });
-test('test notification bounded, provider gone expires subscription, 30 day expiration',async()=>{
+test('test reports real provider acceptance; failures get a cool-down',async()=>{
  const x=setup();
  await x.invoke('subscribe',input(a));
- assert.equal((await x.invoke('test',{token:a})).status,200);
+ assert.deepEqual(await (await x.invoke('test',{token:a})).json(),{ok:true,acceptedByProvider:true});
  assert.equal((await x.invoke('test',{token:a})).status,429);
- await x.drain(true);assert.equal(x.sends.length,1);
- x.change(day+m);x.status(410);
- await x.invoke('test',{token:a});await x.drain();assert.equal(x.sends.length,2);
+ assert.equal(x.sends.length,1); assert.equal(x.messages.length,0);
+ x.change(day+m);x.status(403);
+ assert.deepEqual(await (await x.invoke('test',{token:a})).json(),{ok:false,code:'push_auth_rejected'});
+ assert.equal(x.sends.length,2);
+ assert.equal((await x.invoke('test',{token:a})).status,429);
+ x.change(5*m);x.status(410);
+ assert.equal((await x.invoke('test',{token:a})).status,410);
  assert.deepEqual(await (await x.invoke('status',{token:a})).json(),{enabled:false});
  await x.invoke('subscribe',input(b));
  x.change(31*day);assert.deepEqual(await (await x.invoke('status',{token:b})).json(),{enabled:false});

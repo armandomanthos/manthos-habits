@@ -126,7 +126,11 @@
       const messages = {
         capacity: 'De gratis pushplekken zijn momenteel vol. Gebruik voorlopig een kalenderherinnering.',
         existing_subscription: 'Dit toestel heeft nog een eerdere pushinschrijving. Zet push uit en probeer het opnieuw.',
-        test_limit: 'Je kunt één testmelding per 24 uur aanvragen.',
+        test_limit: 'Je kunt nu nog geen nieuwe test aanvragen. Wacht even of gebruik de dagelijkse herinnering.',
+        push_auth_rejected: 'De verzenddienst heeft de testmelding geweigerd. Probeer het niet meteen opnieuw.',
+        push_provider_rejected: 'De verzenddienst accepteerde deze testmelding niet.',
+        push_unconfirmed: 'Er is geen bevestiging van de verzenddienst ontvangen.',
+        not_subscribed: 'Je toestelinschrijving is verlopen. Zet push opnieuw aan om verder te testen.',
         rate_limit: 'Er zijn te veel pogingen gedaan. Wacht even en probeer opnieuw.'
       };
       notice = Object.hasOwn(messages, error?.code) ? messages[error.code] : failure;
@@ -171,8 +175,10 @@
   }
   function test() {
     return action(async () => {
-      await request('v1/test', { token: read().token });
-      notice = 'De testmelding is aangevraagd. Geef het even de tijd.';
+      const response = await request('v1/test', { token: read().token });
+      notice = response.acceptedByProvider
+        ? 'De verzenddienst heeft je testmelding aangenomen. Kijk in je meldingenbalk.'
+        : 'De testmelding is alleen aangevraagd; bezorging is nog niet bevestigd.';
     }, 'De testmelding kon niet worden aangevraagd. Probeer het later opnieuw.');
   }
   function icsText(value) { return value.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&'); }

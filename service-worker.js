@@ -1,10 +1,10 @@
-const CACHE = 'manthos-habits-v3-6-1';
+const CACHE = 'manthos-habits-v3-6-2';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './v33-content.css', './v33-content.js', './v331-install.css', './v331-install.js',
-  './v34-core.css', './v34-core.js', './v34-fixes.js', './v34-paths.css', './v34-paths.js',
+  './v361-shell.css', './v361-shell.js', './v34-fixes.js', './v34-paths.css', './v34-paths.js',
   './reminders.css', './reminders.js', './assets/archetypes/Krijger-card.webp', './assets/archetypes/Hoeder-card.webp',
-  './assets/archetypes/Vakman-card.webp', './assets/navigation/Manthos-nu.png',
+  './assets/archetypes/Vakman-card.webp', './assets/navigation/Manthos-nu.png', './assets/navigation/Dashboard.png',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 const scope = new URL(self.registration.scope);

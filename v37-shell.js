@@ -17,10 +17,6 @@ function rememberFirstInvite(){
   try{localStorage.setItem(inviteDayKey,inviteDay);}catch{ /* Registration is already saved. */ }
 }
 function offerToday(){return (inviteDay||stored(inviteDayKey))===key()&&anyLogs();}
-function weekRemaining(weekly,target){
-  const remaining=Math.max(0,target-weekly);
-  return remaining===0?'Weekdoel gehaald':remaining===1?'Nog 1 keer deze week':`Nog ${remaining} keer deze week`;
-}
 const pathState=()=>window.MANTHOS_PATHS?.state?.();
 const pathMeta=()=>{const s=pathState();return s?window.MANTHOS_PATHS.paths[s.path]:null};
 const dateStamp=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
@@ -31,15 +27,11 @@ function inPartialStartWeek(s,day=new Date()){
   const first=monday(start);
   return key(start)!==key(first)&&key(first)===key(monday(day));
 }
-function weekOverview(s,weekly,target,type='dashboard'){
-  if(inPartialStartWeek(s)){
-    const label=weekly? 'Eerste volle week start maandag.' : 'Begin vandaag. Maandag start je eerste volle week.';
-    if(type==='today')return `<p class="v34-weeklabel"><b>${weekly}×</b> in je startweek</p><p class="mh-week-next">${label}</p>`;
-    return `<p class="mh-week-next">${label}</p>`;
-  }
-  return `${type==='today'? `<p class="v34-weeklabel"><b>${weekly} van ${target} keer</b> deze week</p>` : ''}
-    <progress class="v34-focus-progress" value="${Math.min(weekly,target)}" max="${target}" aria-label="Voortgang van je weekdoel"></progress>
-    <p class="mh-week-next">${weekRemaining(weekly,target)}</p>`;
+function weekOverview(s,weekly,target){
+  const partial=inPartialStartWeek(s);
+  return partial
+    ? `<p class="mh-progress-line"><b>Startweek:</b> ${weekly?weekly+'× gedaan.':'Begin vandaag.'} Eerste volle week start maandag.</p>`
+    : `<p class="mh-progress-line"><b>Deze week:</b> ${weekly} van ${target} keer${weekly>=target?' <span class="mh-goal-done" aria-label="Weekdoel gehaald">✓</span>':''}</p>`;
 }
 const fullDayNo=()=>{
   const start=new Date(pathState()?.start||new Date());
@@ -200,7 +192,7 @@ function memberInvite(firstAction=false){
   return `<aside class="v34-invite${firstAction?' mh-first-invite':''}" aria-label="Het Manthos-netwerk">
     ${firstAction?'':'<div class="eyebrow">SAMEN SCHERP BLIJVEN</div>'}
     <h2>${firstAction?'Samen verder?':'Meer uit je 30 dagen halen?'}</h2>
-    <p>${firstAction?'Deel wat werkt met andere mannen en praat mee tijdens Manthos Live.':'Wissel ervaringen uit met andere mannen en praat mee tijdens Manthos Live. De tracker blijft gratis, ook als je geen lid wordt.'}</p>
+    <p>${firstAction?'Praat mee met andere mannen bij Manthos.':'Praat mee bij Manthos Live en wissel ervaringen uit. Lid worden is gratis én optioneel.'}</p>
     <a class="v34-invitelink" href="${MEMBERSHIP}" target="_blank" rel="noopener noreferrer">Word gratis lid op Manthos.nl <span aria-hidden="true">↗</span></a>
   </aside>`;
 }
@@ -242,35 +234,23 @@ function openDashboard(focus=false){
   if(!s||!p||!main)return;
   nav(null);setActive(-1);
   const {habit,target,weekly,today}=currentFocus(p,s);
-  const thisWeek=dates();
-  const habits=names.flatMap(area=>(S.habits[area]||[]).map(h=>({id:h.id})));
-  const ids=new Set(habits.map(h=>h.id));
-  const activeDays=thisWeek.filter(d=>Object.entries(S.logs[d]||{}).some(([id,n])=>ids.has(id)&&Number(n)>0)).length;
   const planned=goalPeriods.filter(([id])=>S.goals[id]?.trim());
-  main.innerHTML=`<div class="eyebrow">JOUW OVERZICHT</div><h1 tabindex="-1">Dashboard</h1>
-    <p class="mh-intro">Je pad, je doelen en hoe je week ervoor staat.</p>
-    <section class="mh-card mh-focus" aria-labelledby="mh-focus" style="--path:${p.color}">
-      <div class="mh-section-label">${p.name} · ${cycleDone()?'30 dagen afgerond':`Dag ${dayNo()} van 30`}</div>
+  main.innerHTML=`<h1 tabindex="-1">Dashboard</h1>
+    <section class="mh-card mh-focus mh-quiet-focus" aria-labelledby="mh-focus" style="--path:${p.color}">
+      <div class="mh-section-label mh-focus-tag">MIJN FOCUS</div>
       <h2 id="mh-focus">${esc(s.action||s.anchor)}</h2>
       ${focusActions(habit,today)}
       ${offerToday()?memberInvite(true):''}
-      <div class="mh-metrics"><div><b>${inPartialStartWeek(s)?weekly+'×':weekly+' / '+target}</b><span>${inPartialStartWeek(s)?'Startweek':'Deze week'}</span></div><div><b>${activeDays} / 7</b><span>Actieve dagen</span></div></div>
       ${weekOverview(s,weekly,target)}
-      <button type="button" class="v34-undo mh-to-today" data-route="today">${habit?'Naar Vandaag':'Herstel je gewoonte in Vandaag'} <span aria-hidden="true">→</span></button>
+      ${habit?'':'<button type="button" class="v34-undo mh-to-today" data-route="today">Herstel je gewoonte in Vandaag</button>'}
     </section>
-    <section class="mh-card" aria-labelledby="mh-goals">
-      <h2 id="mh-goals">Mijn doelen</h2>
-      ${planned.length?`<ul class="mh-goals">${planned.map(([id,label])=>`<li><b>${label}</b><span>${esc(S.goals[id])}</span></li>`).join('')}</ul>`:'<p class="mh-action-state">Je hebt nog geen doelen ingevuld.</p>'}
+    <details class="v34-actions-extra mh-goals-panel">
+      <summary>Mijn doelen ${planned.length?`<span class="mh-summary-meta">${planned.length} ingevuld</span>`:''}</summary>
+      ${planned.length?`<ul class="mh-goals">${planned.map(([id,label])=>`<li><b>${label}</b><span>${esc(S.goals[id])}</span></li>`).join('')}</ul>`:''}
       <button type="button" class="v34-undo" data-route="goals">${planned.length?'Doelen aanpassen':'Doel toevoegen'}</button>
-    </section>
-    <div class="mh-shortcuts" aria-label="Meer in je tracker">
-      <button type="button" data-route="progress"><b>Voortgang</b><span>Bekijk je week en dagboek</span><i aria-hidden="true">→</i></button>
-      <button type="button" data-route="path"><b>Mijn pad</b><span>Beheer je plan en herinneringen</span><i aria-hidden="true">→</i></button>
-    </div>`;
+    </details>`;
   bindFocus(main,habit,openDashboard);
-  main.querySelector('[data-route=today]').onclick=()=>openToday(true);
-  main.querySelector('[data-route=progress]').onclick=()=>{progressReview();focusHeading()};
-  main.querySelector('[data-route=path]').onclick=()=>{myPath();focusHeading()};
+  main.querySelector('[data-route=today]')?.addEventListener('click',()=>openToday(true));
   main.querySelector('[data-route=goals]').onclick=()=>{
     myPath();
     const details=main.querySelector('#mh-goal-editor');
@@ -294,20 +274,18 @@ function trackerV34(){
   const s=pathState(),p=pathMeta(),main=document.getElementById('main');
   if(!s||!p||!main)return;
   nav('track');setActive(0);
-  const {habit,target,weekly,today}=currentFocus(p,s),action=s.action||s.anchor;
+  const {habit,target,today}=currentFocus(p,s),action=s.action||s.anchor;
   const other=['Fysiek','Relaties','Ontwikkeling'].filter(x=>x!==p.pillar);
-  const moreOpen=Boolean(main.querySelector('.v34-actions-extra[open]'));
-  const cycleLabel=cycleDone()?'30 DAGEN AFGEROND':`DAG ${dayNo()} VAN 30`;
-  main.innerHTML=`<div class="eyebrow">${p.name} · ${cycleLabel}</div><h1 tabindex="-1">Vandaag</h1>
+  const moreOpen=Boolean(main.querySelector('.mh-other-habits[open]'));
+  main.innerHTML=`<h1 tabindex="-1">Vandaag</h1>
     ${cycleDone()?'<aside class="v34-cycle-end"><b>Je 30 dagen zijn om.</b><p>Kijk terug op wat werkte en kies wat je de komende 30 dagen wilt doen. Je oude registraties blijven bewaard.</p><button type="button" class="v34-undo" data-cycle-review>Naar voortgang</button> <button type="button" class="v34-undo" onclick="changePath()">Nieuw 30-dagenplan</button></aside>':''}
-    <section class="v34-today" style="--path:${p.color}" aria-labelledby="focus-title">
-      <div class="eyebrow">JOUW GEWOONTE</div><h2 id="focus-title">${esc(action)}</h2>
+    <section class="v34-today mh-quiet-focus" style="--path:${p.color}" aria-labelledby="focus-title">
+      <div class="eyebrow mh-focus-tag">MIJN FOCUS</div><h2 id="focus-title">${esc(action)}</h2>
       ${habit?focusActions(habit,today):'<button type="button" class="v34-undo" data-repair>Gewoonte herstellen</button>'}
       ${offerToday()?memberInvite(true):''}
-      ${weekOverview(s,weekly,target,'today')}
     </section>
-    ${supportPoints()}
-    <details class="v34-actions-extra" ${moreOpen?'open':''}><summary>Andere gewoontes bijhouden</summary>
+    <details class="v34-actions-extra mh-other-habits" ${moreOpen?'open':''}><summary>Andere gewoontes</summary>
+      ${supportPoints()}
       ${habitRows(p.pillar,habit)}
       <button class="v34-addhabit" onclick="addFocusHabit()"><span>＋</span><div><b>Gewoonte toevoegen</b><small>Optioneel, naast je 30-dagenfocus</small></div></button>
       <div class="v34-maint">${other.map(x=>`<button class="v34-maintbtn" onclick="page('pillar','${x}')"><span>${x}</span><b>→</b></button>`).join('')}</div>
@@ -334,19 +312,26 @@ function changePath(){if(confirm('Weet je zeker dat je van pad wilt veranderen? 
 function myPath(){
   const s=pathState(),p=pathMeta();if(!s||!p)return window.MANTHOS_PATHS.choose();
   nav('info');setActive(2);
-  const left=Math.max(0,30-dayNo()),main=document.getElementById('main');
-  main.innerHTML=`<div class="eyebrow">MIJN PAD</div><h1 tabindex="-1">${p.name}</h1>
-    <div class="v34-pathpanel" style="--path:${p.color}"><div class="v34-pathbig" aria-hidden="true">${p.icon}</div>
-    <small>${p.sub}</small><h2>${esc(s.action||s.anchor)}</h2><p>${Number(s.frequency)||1}× per week</p>
-    <div class="bar"><i style="width:${Math.round(dayNo()/30*100)}%"></i></div><small>Dag ${dayNo()} van 30 · nog ${left} dagen</small></div>
-    <div class="v34-pathactions"><button onclick="browsePaths()">Bekijk de paden</button><button onclick="changePath()">Wijzig mijn plan</button></div>
-    <details id="mh-goal-editor" class="v34-actions-extra"><summary>Mijn doelen aanpassen</summary><p class="mh-action-state">Je doelen worden op dit apparaat bewaard zodra je het veld verlaat.</p>
-    ${goalPeriods.map(([k,label])=>`<label class="v34-goal-label">${label}<input maxlength="160" data-goal="${k}" value="${esc(S.goals[k])}" placeholder="Voeg een doel toe"></label>`).join('')}
-    <p role="status" class="mh-action-state" data-goals-status></p></details>
-    ${!window.MANTHOS_INSTALL?.isStandalone?.()?'<button type="button" class="v34-undo" data-install-app>Installeer de app</button>':''}
-    <div id="manthos-reminders"></div>
-    <div id="manthos-backup"></div>
-    <button class="v34-undo mh-help" onclick="v34How()">Uitleg en gegevens</button>
+  const main=document.getElementById('main');
+  main.innerHTML=`<h1 tabindex="-1">Mijn pad</h1>
+    <section class="v34-pathpanel mh-path-plan" style="--path:${p.color}" aria-labelledby="mh-path-focus">
+      <div class="mh-section-label mh-focus-tag">MIJN FOCUS · ${p.name}</div>
+      <h2 id="mh-path-focus">${esc(s.action||s.anchor)}</h2>
+      <p>${Number(s.frequency)||1}× per week · ${cycleDone()?'30 dagen afgerond':`Dag ${dayNo()} van 30`}</p>
+    </section>
+    <section class="mh-settings" aria-label="Instellingen voor je pad">
+      <div id="manthos-reminders"></div>
+      <details class="v34-actions-extra"><summary>Mijn plan</summary>
+        <div class="v34-pathactions"><button onclick="browsePaths()">Bekijk de paden</button><button onclick="changePath()">Wijzig mijn plan</button></div>
+      </details>
+      <details id="mh-goal-editor" class="v34-actions-extra"><summary>Mijn doelen</summary>
+        ${goalPeriods.map(([k,label])=>`<label class="v34-goal-label">${label}<input maxlength="160" data-goal="${k}" value="${esc(S.goals[k])}" placeholder="Voeg een doel toe"></label>`).join('')}
+        <p role="status" class="mh-action-state" data-goals-status></p>
+      </details>
+      <div id="manthos-backup"></div>
+      ${!window.MANTHOS_INSTALL?.isStandalone?.()?'<button type="button" class="v34-undo" data-install-app>Installeer de app</button>':''}
+      <button class="v34-undo mh-help" onclick="v34How()">Uitleg en gegevens</button>
+    </section>
     ${memberInvite()}`;
   main.querySelector('[data-install-app]')?.addEventListener('click',()=>window.MANTHOS_INSTALL?.show?.());
   main.querySelectorAll('[data-goal]').forEach(input=>input.onchange=()=>{S.goals[input.dataset.goal]=input.value.trim();save();main.querySelector('[data-goals-status]').textContent='Doel opgeslagen.'});

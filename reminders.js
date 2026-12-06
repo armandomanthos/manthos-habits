@@ -52,14 +52,17 @@
     return result.json();
   }
   function statusText() {
-    if (!loaded) return 'Beschikbaarheid van pushmeldingen controleren…';
-    if (ios && !installed) return 'Voor push op iPhone of iPad: zet de app eerst op je beginscherm en open hem via het Manthos-icoon.';
-    if (!support) return 'Deze browser ondersteunt geen pushmeldingen voor deze app.';
-    if (syncError) return 'De status van je pushherinnering is tijdelijk niet te controleren. Probeer het later opnieuw.';
-    if (!api || !registration || !serverKey) return 'Pushmeldingen zijn nog niet beschikbaar. Een kalenderherinnering kan wel.';
-    if (Notification.permission === 'denied') return 'Meldingen staan uit in je browser of toestelinstellingen.';
-    if (enabled) return 'Je dagelijkse pushherinnering staat aan op dit apparaat.';
-    return 'Je kiest zelf of je dagelijks een melding wilt. Je kunt die hier ook weer uitzetten.';
+    if (!loaded) return ['Laden…', 'Meldingen controleren…'];
+    if (ios && !installed) return ['Niet beschikbaar', 'Open de app vanaf je beginscherm voor push.'];
+    if (!support) return ['Niet beschikbaar', 'Deze browser ondersteunt geen push.'];
+    if (syncError) return ['Onbekend', 'Pushstatus niet bereikbaar. Probeer het later opnieuw.'];
+    if (!api || !registration || !serverKey) return ['Niet beschikbaar', 'Push is niet beschikbaar. Een agendaherinnering kan wel.'];
+    if (Notification.permission === 'denied') return ['Geblokkeerd', 'Sta meldingen toe in je toestel- of browserinstellingen.'];
+    if (enabled) {
+      const time = read().time;
+      return [/^\d{2}:\d{2}$/.test(time || '') ? 'Aan · ' + time : 'Aan', 'Dagelijkse push staat aan.'];
+    }
+    return ['Uit', 'Dagelijkse push staat uit.'];
   }
   function update() {
     if (!activeCard) return;
@@ -72,39 +75,55 @@
     test.hidden = !(configured && enabled && permission === 'granted');
     stop.hidden = !(configured && token);
     [set,test,stop,cal].forEach(b => { b.disabled = busy; });
-    activeCard.querySelector('[data-status]').textContent = statusText();
+    const [shortStatus, status] = statusText();
+    activeCard.querySelector('[data-short-status]').textContent = shortStatus;
+    activeCard.querySelector('[data-status]').textContent = status;
+    activeCard.querySelector('[data-push-consent]').hidden = set.hidden || enabled;
     activeCard.querySelector('[data-notice]').textContent = notice;
+  }
+  function updatePreview(card) {
+    if (!card) return;
+    const show = card.querySelector('[data-show-action]');
+    const hasAction = Boolean(localGoal()?.action);
+    show.closest('label').hidden = !hasAction;
+    const example = card.querySelector('[data-preview]');
+    example.hidden = !(show.checked && hasAction);
+    example.textContent = example.hidden ? '' : previewText(true);
   }
   function mount() {
     const target = document.getElementById('manthos-reminders');
     if (!target || target.querySelector('.mh-reminders')) return;
     const card = document.createElement('details');
     card.className = 'mh-reminders';
-    card.innerHTML = `<summary>Dagelijkse herinnering</summary>
+    card.innerHTML = `<summary class="mh-reminder-summary"><span>Herinnering</span><span data-short-status></span></summary>
       <p data-status></p>
       <form>
-        <label>Tijd op dit apparaat <input type="time" required value="19:00"></label>
-        <label class="mh-reminder-choice"><input type="checkbox" data-show-action> Toon mijn actie in de herinnering</label>
-        <p data-preview class="mh-reminder-preview"></p>
-        <p>Laat dit uit als je je actie niet op je vergrendelscherm wilt zien. In je agenda kan de tekst ook worden gesynchroniseerd of gedeeld, afhankelijk van je instellingen.</p>
+        <label class="mh-reminder-time">Tijd <input type="time" required value="19:00"></label>
+        <p data-push-consent hidden>Dagelijkse melding. Voor push delen we je toestelinschrijving, tijdstip en tijdzone met Cloudflare.</p>
         <div class="mh-reminder-controls">
           <button type="submit" data-do="set" hidden>Push aanzetten</button>
-          <button type="button" data-do="stop" hidden>Push uitzetten</button>
+          <button type="button" data-do="calendar">Download voor agenda</button>
           <button type="button" data-do="test" hidden>Testmelding sturen</button>
-          <button type="button" data-do="calendar">Kalenderherinnering downloaden</button>
+          <button type="button" data-do="stop" hidden>Push uitzetten</button>
         </div>
+        <details class="mh-reminder-help">
+          <summary>Hoe werkt dit?</summary>
+          <p>Push kan op je vergrendelscherm verschijnen. Zonder actie is de melding algemeen. Je doelen, gewoontes en voortgang blijven op dit toestel.</p>
+          <label class="mh-reminder-choice" hidden><input type="checkbox" data-show-action> Toon mijn actie in de herinnering</label>
+          <p data-preview class="mh-reminder-preview" hidden></p>
+          <p>Importeer de download in je agenda voor een dagelijkse herinnering. Je agenda kan de tekst synchroniseren of delen.</p>
+          <p>Voor push bewaart Cloudflare je toestelinschrijving, tijdstip en tijdzone. Die inschrijving vervalt als je de app ongeveer een maand niet opent.</p>
+        </details>
       </form>
-      <p>Voor push bewaren we bij Cloudflare alleen je toestelinschrijving, tijdstip en tijdzone. Je inschrijving vervalt als je de app ongeveer een maand niet opent. Je doelen, gewoontes en voortgang blijven op je toestel.</p>
       <p data-notice role="status" aria-live="polite"></p>`;
     target.append(card);
     activeCard = card;
     const form = card.querySelector('form'), time = card.querySelector('[type=time]'), show = card.querySelector('[data-show-action]');
     show.checked = Boolean(read().showAction);
-    const preview = () => { card.querySelector('[data-preview]').textContent = previewText(show.checked); };
-    preview();
+    updatePreview(card);
     show.addEventListener('change', () => {
       write({...read(), showAction:show.checked});
-      preview();
+      updatePreview(card);
       void saveDisplay(show.checked).catch(() => {
         if (enabled) { notice = 'De weergave van je pushmelding kon niet worden bijgewerkt.'; update(); }
       });
@@ -242,6 +261,9 @@
   }).observe(document.body, { childList: true, subtree: true });
   mount();
   void saveDisplay(Boolean(read().showAction)).catch(() => {});
-  window.addEventListener('manthos:path-selected', () => void saveDisplay(Boolean(read().showAction)).catch(() => {}));
+  window.addEventListener('manthos:path-selected', () => {
+    updatePreview(activeCard);
+    void saveDisplay(Boolean(read().showAction)).catch(() => {});
+  });
   void setup();
 })();

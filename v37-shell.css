@@ -111,3 +111,32 @@ body{font-family:'Montserrat',Arial,sans-serif}h1,h2,.v34-route b{font-family:'A
 .mh-first-invite h2{font-size:17px;line-height:1.28;margin:0 0 3px}
 .mh-first-invite p{font-size:13px;line-height:1.45;margin:4px 0 0}
 .mh-first-invite .v34-invitelink{font-size:13px}
+
+/* Quiet everyday screens: focus first, details one tap away. */
+.mh-focus-tag{color:#f2d563;font-weight:800;font-size:12px;letter-spacing:.045em}
+.mh-quiet-focus .mh-focus-action{margin-bottom:5px}
+.mh-quiet-focus .mh-save-error:empty{margin:0}
+.mh-quiet-focus .mh-progress-line{padding-top:11px;border-top:1px solid #36322a;margin:13px 0 0;color:#ddd5c1;font-size:14px;line-height:1.55}
+.mh-quiet-focus .mh-progress-line b{color:#f3ecd9}
+.mh-goal-done{color:#c8e8ad;font-weight:800}
+.mh-summary-meta{font-size:12px;color:#c9c1aa;font-weight:500;float:right;margin-left:12px}
+.mh-settings{display:grid;gap:8px;margin:12px 0 14px}
+.mh-settings > :is(details,button),.mh-settings > div > :is(details,button){margin:0}
+.mh-settings > :is(details,button),.mh-settings > div > details{width:100%;text-align:left}
+.mh-settings > button{min-height:44px}
+.mh-settings .v34-pathactions{margin:6px 0 0}
+.mh-path-plan{margin:12px 0 14px;text-align:left;background:#141310}
+.mh-path-plan h2{margin:4px 0 8px;line-height:1.2;overflow-wrap:anywhere}
+.mh-path-plan p{margin:0;color:#d9d2bc}
+.mh-settings > details,.mh-settings #manthos-backup > details,.mh-goals-panel{padding:0 12px}
+.mh-settings > details[open],.mh-settings #manthos-backup > details[open],.mh-goals-panel[open]{padding-bottom:10px}
+:is(.mh-settings > details,.mh-settings #manthos-backup > details,.mh-goals-panel) > summary{
+  position:relative;display:flex;align-items:center;min-height:44px;padding:0 19px 0 2px;list-style:none
+}
+:is(.mh-settings > details,.mh-settings #manthos-backup > details,.mh-goals-panel) > summary::-webkit-details-marker{display:none}
+:is(.mh-settings > details,.mh-settings #manthos-backup > details,.mh-goals-panel) > summary::after{
+  position:absolute;right:3px;top:17px;content:'';width:7px;height:7px;border:solid currentColor;
+  border-width:0 1px 1px 0;transform:rotate(45deg);color:#c9c1aa
+}
+:is(.mh-settings > details,.mh-settings #manthos-backup > details,.mh-goals-panel)[open] > summary::after{top:21px;transform:rotate(225deg)}
+.mh-summary-meta{float:none;margin-inline-start:auto}

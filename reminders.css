@@ -1,12 +1,24 @@
-.mh-reminders{margin:18px 0;padding:16px;border:1px solid var(--line,#393939);border-radius:16px;background:var(--card,#161616);color:inherit}
+.mh-reminders{margin:18px 0;padding:0 12px;border:1px solid var(--line,#393939);border-radius:14px;background:var(--card,#161616);color:inherit}
+.mh-reminders[open]{padding-bottom:10px}
 .mh-reminders summary{min-height:44px;font-weight:800;cursor:pointer;align-content:center}
-.mh-reminders p{font-size:.875rem;line-height:1.55;margin:.6em 0;color:var(--muted,#b8b8b8)}
-.mh-reminders form{display:grid;gap:8px;margin:.7em 0}
-.mh-reminders .mh-reminder-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mh-reminders .mh-reminder-summary{display:flex;align-items:center;gap:8px;list-style:none;padding:0 2px}
+.mh-reminders .mh-reminder-summary::-webkit-details-marker{display:none}
+.mh-reminders .mh-reminder-summary::after{content:'';flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin:0 2px 3px 1px}
+.mh-reminders[open]>.mh-reminder-summary::after{transform:rotate(225deg);margin-bottom:-3px}
+.mh-reminders [data-short-status]{margin-inline-start:auto;white-space:nowrap;font-size:.81rem;font-weight:600;color:var(--muted,#b8b8b8)}
+.mh-reminders p{font-size:.875rem;line-height:1.45;margin:.45em 0;color:var(--muted,#b8b8b8)}
+.mh-reminders [data-notice]:empty{margin:0}
+.mh-reminders form{display:grid;gap:7px;margin:.45em 0}
+.mh-reminders .mh-reminder-controls,.mh-reminders .mh-reminder-time{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.mh-reminders .mh-reminder-time{font-weight:700;font-size:.875rem}
 .mh-reminders input[type=time]{width:auto;min-width:105px;min-height:44px;color-scheme:dark;padding:7px 10px}
-.mh-reminders button{min-height:44px;background:#282828;color:#fff;border:1px solid #555;border-radius:10px;padding:8px 13px;font:inherit;font-weight:700;cursor:pointer}
+.mh-reminders button{min-height:44px;background:transparent;color:inherit;border:1px solid #555;border-radius:10px;padding:7px 11px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.mh-reminders [data-do=set],.mh-reminders [data-do=set][hidden]+[data-do=calendar]{background:#282828;color:#fff}
 .mh-reminders button:disabled{opacity:.55;cursor:not-allowed}
 .mh-reminders button:focus-visible,.mh-reminders input:focus-visible,.mh-reminders summary:focus-visible{outline:2px solid var(--gold,#f5c400);outline-offset:3px}
-.mh-reminders .mh-reminder-choice{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:700}
+.mh-reminders .mh-reminder-help{border-top:1px solid var(--line,#393939)}
+.mh-reminders .mh-reminder-help summary{font-size:.875rem;color:var(--muted,#b8b8b8)}
+.mh-reminders .mh-reminder-choice{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.8125rem;font-weight:700}
+.mh-reminders [hidden]{display:none}
 .mh-reminders .mh-reminder-choice input{width:18px;height:18px;flex-shrink:0;accent-color:#f5c400}
-.mh-reminders .mh-reminder-preview{padding:10px 12px;border:1px solid #474031;border-radius:8px;color:#ffe77f;overflow-wrap:anywhere}
+.mh-reminders .mh-reminder-preview{padding:7px 9px;border:1px solid #474031;border-radius:8px;color:#ffe77f;overflow-wrap:anywhere}

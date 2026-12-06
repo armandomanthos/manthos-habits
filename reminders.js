@@ -43,7 +43,12 @@
       headers: data ? { 'Content-Type': 'application/json' } : {},
       body: data ? JSON.stringify(data) : undefined
     });
-    if (!result.ok) throw new Error('request failed: ' + result.status);
+    if (!result.ok) {
+      const problem = await result.json().catch(() => ({}));
+      const error = new Error('request failed: ' + result.status);
+      error.code = problem.code;
+      throw error;
+    }
     return result.json();
   }
   function statusText() {
@@ -89,7 +94,7 @@
           <button type="button" data-do="calendar">Kalenderherinnering downloaden</button>
         </div>
       </form>
-      <p>Alleen een herinnering om je acties bij te houden. Je gewoontes en voortgang worden niet gedeeld voor pushmeldingen.</p>
+      <p>Voor push bewaren we bij Cloudflare alleen je toestelinschrijving, tijdstip en tijdzone. Je inschrijving vervalt als je de app ongeveer een maand niet opent. Je doelen, gewoontes en voortgang blijven op je toestel.</p>
       <p data-notice role="status" aria-live="polite"></p>`;
     target.append(card);
     activeCard = card;
@@ -117,7 +122,15 @@
     busy = true;
     notice = '';
     update();
-    try { await run(); } catch { notice = failure; }
+    try { await run(); } catch (error) {
+      const messages = {
+        capacity: 'De gratis pushplekken zijn momenteel vol. Gebruik voorlopig een kalenderherinnering.',
+        existing_subscription: 'Dit toestel heeft nog een eerdere pushinschrijving. Zet push uit en probeer het opnieuw.',
+        test_limit: 'Je kunt één testmelding per 24 uur aanvragen.',
+        rate_limit: 'Er zijn te veel pogingen gedaan. Wacht even en probeer opnieuw.'
+      };
+      notice = Object.hasOwn(messages, error?.code) ? messages[error.code] : failure;
+    }
     finally { busy = false; update(); }
   }
   function enable(time) {
@@ -159,8 +172,8 @@
   function test() {
     return action(async () => {
       await request('v1/test', { token: read().token });
-      notice = 'De testmelding is verzonden naar je browser. Geef het even de tijd.';
-    }, 'De testmelding is niet verstuurd. Je kunt maximaal één testmelding per uur sturen.');
+      notice = 'De testmelding is aangevraagd. Geef het even de tijd.';
+    }, 'De testmelding kon niet worden aangevraagd. Probeer het later opnieuw.');
   }
   function icsText(value) { return value.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&'); }
   function foldLine(value) {

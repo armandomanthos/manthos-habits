@@ -52,3 +52,14 @@ voor activering met een HTTPS-server en test op de echte toestellen. Zet
   het originele Manthos NU-logo wordt volledig weergegeven.
 - Aanscherpingen voor gebruiksgemak: beter leesbare labels, duidelijke
   opslagbevestiging voor doelen en een weekkeuze bij Voortgang.
+
+## 3.7: Weekdoel, eerste registratie en back-up
+
+- Dashboard zegt ook hoeveel registraties er deze week nog nodig zijn, of
+  bevestigt dat het doel is gehaald.
+- Vandaag toont de Manthos-uitnodiging één keer na de eerste registratie.
+  De link blijft beschikbaar onder Mijn pad.
+- Exporteer en herstel je gegevens op het apparaat via **Mijn pad** of zet
+  op het beginscherm een eigen back-up terug. Geen account, upload of server.
+  Terugzetten vraagt een bevestiging en vervangt de lokale gegevens. Bewaar
+  het bestand veilig: het kan persoonlijke doelen, notities en foto's bevatten.

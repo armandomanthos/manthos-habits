@@ -31,3 +31,44 @@ body{font-family:'Montserrat',Arial,sans-serif}h1,h2,.v34-route b{font-family:'A
 .v34-cycle-end{margin:14px 0;padding:14px;border:1px solid #49401f;border-radius:14px;background:#16140c;color:#f5dc73}
 .v34-cycle-end p{color:#cdc6b4;font-size:14px;line-height:1.55}
 .v34-cycle-end button{margin:4px 0}
+
+/* Dashboard is the overview; the bottom bar is for day-to-day navigation. */
+.top{gap:10px;margin-bottom:clamp(16px,5vw,28px)}
+.top .word.v34-dashboard-logo{flex:0 1 auto;width:auto!important;min-height:54px;height:auto!important;padding:12px clamp(11px,3vw,19px)!important;background:#17160f!important;color:#ffe36e;border:1px solid #625322!important;border-radius:12px!important;font:800 clamp(15px,4.6vw,19px) Montserrat,Arial,sans-serif;gap:10px!important;white-space:nowrap}
+.top .word.v34-dashboard-logo[aria-current=page]{background:#f5c400!important;color:#111;border-color:#f5c400!important}
+.mh-grid-icon{display:grid;grid-template-columns:repeat(2,6px);gap:3px;flex-shrink:0}
+.mh-grid-icon i{width:6px;height:6px;background:currentColor;border-radius:1px}
+.top .v34-agora{font:800 12px Montserrat,Arial,sans-serif;color:#e3ddca;width:auto!important;height:auto!important;min-height:44px;padding:8px 10px!important;border-radius:10px!important}
+.v34-topactions .avatar{width:42px;height:42px;flex-shrink:0}
+.mh-intro,.mh-action-state{font-size:14px;color:#c3bfb0;line-height:1.55;margin:6px 0 16px}
+.mh-card{border:1px solid #373329;background:#141310;padding:clamp(14px,4.5vw,24px);border-radius:16px;margin:12px 0;overflow-wrap:anywhere}
+.mh-card h2{margin:0 0 9px;color:#f8f3e5;font-size:clamp(22px,6vw,33px);line-height:1.15}
+.mh-focus{border-top:3px solid var(--path)}
+.mh-section-label{font-size:13px;font-weight:800;color:#e0d9c6;margin-bottom:8px}
+.mh-metrics,.mh-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mh-metrics{margin:14px 0 11px}
+.mh-metrics div{background:#201d17;border-radius:10px;padding:11px 12px}
+.mh-metrics b,.mh-metrics span{display:block}
+.mh-metrics b{font-size:22px;color:#fff4c2}
+.mh-metrics span{color:#d1c9b2;font-size:12px;margin-top:3px}
+.mh-to-today{display:flex;width:100%;margin-top:16px;justify-content:space-between;align-items:center;font-size:14px;cursor:pointer}
+.mh-focus .mh-action-state{margin:8px 0 0;font-size:13px}
+.mh-goals{list-style:none;padding:0;margin:6px 0 14px}
+.mh-goals li{border-bottom:1px solid #353127;padding:9px 0;font-size:14px;line-height:1.5}
+.mh-goals b,.mh-goals span{display:block}
+.mh-goals b{font-size:12px;color:#ddc876}
+.mh-shortcuts button{position:relative;text-align:left;background:#171613;border:1px solid #3b362a;border-radius:12px;padding:12px 24px 12px 11px;min-height:66px;color:#fff5da;cursor:pointer}
+.mh-shortcuts b,.mh-shortcuts span{display:block;line-height:1.35}
+.mh-shortcuts span{font-size:12px;margin-top:4px;color:#c3bfb0}
+.mh-shortcuts i{position:absolute;right:9px;top:11px;font-style:normal;color:#e8c34c}
+.bottom.v34-navstrip{border-radius:12px 12px 0 0!important;overflow:visible!important}
+.bottom.v34-navstrip .nav{min-height:53px!important;color:#d0ccbf!important;cursor:pointer}
+.bottom.v34-navstrip .nav b{font-size:11px!important;letter-spacing:0!important}
+.bottom.v34-navstrip .nav.v34-active{color:#f5d761!important}
+.bottom.v34-navstrip .nav:focus-visible{outline-offset:-3px}
+.v34-actions-extra > summary{min-height:44px;align-content:center;font-size:14px}
+.v34-cycleinfo{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v34-cycleinfo > div:last-child{grid-column:auto}
+.v34-cycleinfo small{font-size:10px;color:#bab6a6}
+.v34-cycleinfo b{font-size:15px}
+@media(max-width:350px){.top{gap:5px}.v34-topactions{gap:5px}.top .v34-agora{padding:7px!important}.v34-topactions .avatar{width:36px;height:36px}}

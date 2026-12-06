@@ -1,6 +1,7 @@
 (()=>{
 const COMMUNITY='https://manthos.mn.co';
 const MEMBERSHIP='https://www.manthos.nl/?utm_source=manthos_habits&utm_medium=app&utm_campaign=gratis_lid';
+const goalPeriods=[['30','30 dagen'],['90','90 dagen'],['365','1 jaar']];
 const NU_IMG='assets/navigation/Manthos-nu.png';
 const baseReview=window.review;
 const pathState=()=>window.MANTHOS_PATHS?.state?.();
@@ -21,9 +22,8 @@ function buildHeader() {
   if(logo.tagName==='IMG'){
     const button=document.createElement('button');
     button.type='button';button.className='word v34-dashboard-logo';
-    button.setAttribute('aria-label','Vandaag');
-    button.innerHTML='<img src="./assets/navigation/Dashboard.png" alt="">';
-    button.onclick=()=>openToday(true);
+    button.innerHTML='<span class="mh-grid-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Dashboard</span>';
+    button.onclick=()=>openDashboard(true);
     logo.replaceWith(button);
   }
   avatar.setAttribute('role','button');avatar.setAttribute('tabindex','0');avatar.setAttribute('aria-label','Profielfoto kiezen');
@@ -32,10 +32,12 @@ function buildHeader() {
   if(!wrap){wrap=document.createElement('div');wrap.id='v34TopActions';wrap.className='v34-topactions';top.insertBefore(wrap,avatar)}
   let b=document.getElementById('v34Agora');
   if(!b){b=document.createElement('button');b.type='button';b.id='v34Agora';b.className='v34-agora';b.onclick=openCommunity;wrap.appendChild(b)}
-  b.innerHTML=`<img src="${NU_IMG}" alt="Manthos NU">`;b.title='Ledenplatform openen';
+  b.textContent='Manthos';b.setAttribute('aria-label','Manthos ledenplatform openen');b.title='Ledenplatform openen';
   if(avatar.parentElement!==wrap)wrap.appendChild(avatar);
 }
 function setActive(i){
+  const dash=document.querySelector('.v34-dashboard-logo');
+  if(i===-1)dash?.setAttribute('aria-current','page');else dash?.removeAttribute('aria-current');
   [...document.querySelectorAll('.nav')].forEach((el,j)=>{
     el.classList.toggle('v34-active',j===i);
     j===i?el.setAttribute('aria-current','page'):el.removeAttribute('aria-current');
@@ -46,7 +48,7 @@ function focusHeading(){
   document.querySelector('#main h1')?.focus({preventScroll:true});
 }
 function openToday(focus=false){trackerV34();if(focus)focusHeading()}
-function updateBottom(){const n=[...document.querySelectorAll('.nav')];if(n.length<3)return;n[0].innerHTML=`${ico.today}<b>VANDAAG</b>`;n[0].onclick=()=>openToday(true);n[1].innerHTML=`${ico.progress}<b>VOORTGANG</b>`;n[1].onclick=()=>{progressReview();window.scrollTo(0,0)};n[2].innerHTML=`${ico.path}<b>MIJN PAD</b>`;n[2].onclick=()=>{myPath();focusHeading()};n[0].parentElement?.classList.add('v34-navstrip')}
+function updateBottom(){const n=[...document.querySelectorAll('.nav')];if(n.length<3)return;n[0].innerHTML=`${ico.today}<b>VANDAAG</b>`;n[0].onclick=()=>openToday(true);n[1].innerHTML=`${ico.progress}<b>VOORTGANG</b>`;n[1].onclick=()=>{progressReview();focusHeading()};n[2].innerHTML=`${ico.path}<b>MIJN PAD</b>`;n[2].onclick=()=>{myPath();focusHeading()};n[0].parentElement?.classList.add('v34-navstrip');n[0].parentElement?.setAttribute('aria-label','Tracker navigatie')}
 function primaryHabit(p,s) {
   const rows=S.habits[p.pillar]||[];
   return rows.find(h=>h.id===s.habitId)||rows.find(h=>h.name===s.action);
@@ -62,6 +64,7 @@ function polishProgress(){
   if(!main||!s||!p)return;
   const eye=main.querySelector('.eyebrow');if(eye)eye.textContent='VOORTGANG';
   const title=main.querySelector('h1'),{weekly,target}=currentFocus(p,s);
+  if(title)title.tabIndex=-1;
   if(title&&!main.querySelector('.v34-cycleinfo')) title.insertAdjacentHTML('afterend',`<div class="v34-cycleinfo">
     <div><small>JOUW FOCUS DEZE WEEK</small><b>${weekly} van ${target} keer</b></div>
     <div><small>JOUW 30 DAGEN</small><b>Dag ${dayNo()} van 30</b></div>
@@ -103,7 +106,47 @@ function memberInvite(){
     <a class="v34-invitelink" href="${MEMBERSHIP}" target="_blank" rel="noopener noreferrer">Word gratis lid op Manthos.nl <span aria-hidden="true">↗</span></a>
   </aside>`;
 }
-function homeV34(){return openToday()}
+function openDashboard(focus=false){
+  const s=pathState(),p=pathMeta(),main=document.getElementById('main');
+  if(!s||!p||!main)return;
+  nav(null);setActive(-1);
+  const {target,weekly,today}=currentFocus(p,s);
+  const thisWeek=dates();
+  const habits=names.flatMap(area=>(S.habits[area]||[]).map(h=>({id:h.id})));
+  const ids=new Set(habits.map(h=>h.id));
+  const activeDays=thisWeek.filter(d=>Object.entries(S.logs[d]||{}).some(([id,n])=>ids.has(id)&&Number(n)>0)).length;
+  const planned=goalPeriods.filter(([id])=>S.goals[id]?.trim());
+  main.innerHTML=`<div class="eyebrow">JOUW OVERZICHT</div><h1 tabindex="-1">Dashboard</h1>
+    <p class="mh-intro">Je pad, je doelen en hoe je week ervoor staat.</p>
+    <section class="mh-card mh-focus" aria-labelledby="mh-focus" style="--path:${p.color}">
+      <div class="mh-section-label">${p.name} · ${cycleDone()?'30 dagen afgerond':`Dag ${dayNo()} van 30`}</div>
+      <h2 id="mh-focus">${esc(s.action||s.anchor)}</h2>
+      <div class="mh-metrics"><div><b>${weekly} / ${target}</b><span>Deze week</span></div><div><b>${activeDays} / 7</b><span>Actieve dagen</span></div></div>
+      <progress class="v34-focus-progress" value="${Math.min(weekly,target)}" max="${target}" aria-label="Voortgang van je weekdoel"></progress>
+      <button type="button" class="v34-log mh-to-today" data-route="today">Naar Vandaag <span aria-hidden="true">→</span></button>
+      <p class="mh-action-state">${today?'Vandaag geregistreerd: '+today+'×.':'Vandaag nog niet geregistreerd.'}</p>
+    </section>
+    <section class="mh-card" aria-labelledby="mh-goals">
+      <h2 id="mh-goals">Mijn doelen</h2>
+      ${planned.length?`<ul class="mh-goals">${planned.map(([id,label])=>`<li><b>${label}</b><span>${esc(S.goals[id])}</span></li>`).join('')}</ul>`:'<p class="mh-action-state">Je hebt nog geen doelen ingevuld.</p>'}
+      <button type="button" class="v34-undo" data-route="goals">${planned.length?'Doelen aanpassen':'Doel toevoegen'}</button>
+    </section>
+    <div class="mh-shortcuts" aria-label="Meer in je tracker">
+      <button type="button" data-route="progress"><b>Voortgang</b><span>Bekijk je week en dagboek</span><i aria-hidden="true">→</i></button>
+      <button type="button" data-route="path"><b>Mijn pad</b><span>Beheer je plan en herinneringen</span><i aria-hidden="true">→</i></button>
+    </div>`;
+  main.querySelector('[data-route=today]').onclick=()=>openToday(true);
+  main.querySelector('[data-route=progress]').onclick=()=>{progressReview();focusHeading()};
+  main.querySelector('[data-route=path]').onclick=()=>{myPath();focusHeading()};
+  main.querySelector('[data-route=goals]').onclick=()=>{
+    myPath();
+    const details=main.querySelector('#mh-goal-editor');
+    details.open=true;
+    main.querySelector('[data-goal]').focus();
+  };
+  if(focus)focusHeading();
+}
+function homeV34(){return openDashboard(true)}
 function trackerV34(){
   const s=pathState(),p=pathMeta(),main=document.getElementById('main');
   if(!s||!p||!main)return;
@@ -155,8 +198,8 @@ function myPath(){
     <small>${p.sub}</small><h2>${esc(s.action||s.anchor)}</h2><p>${Number(s.frequency)||1}× per week</p>
     <div class="bar"><i style="width:${Math.round(dayNo()/30*100)}%"></i></div><small>Dag ${dayNo()} van 30 · nog ${left} dagen</small></div>
     <div class="v34-pathactions"><button onclick="browsePaths()">Bekijk de paden</button><button onclick="changePath()">Wijzig mijn plan</button></div>
-    <details class="v34-actions-extra"><summary>Mijn doelen en gegevens</summary><p class="muted">Je voortgang en notities staan op dit apparaat. Wis je browser- of appgegevens, dan kunnen ze verloren gaan.</p>
-    ${[['30','30 dagen'],['90','90 dagen'],['365','1 jaar']].map(([k,label])=>`<label class="v34-goal-label">${label}<input maxlength="160" data-goal="${k}" value="${esc(S.goals[k])}" placeholder="Voeg een doel toe"></label>`).join('')}
+    <details id="mh-goal-editor" class="v34-actions-extra"><summary>Mijn doelen en gegevens</summary><p class="muted">Je voortgang en notities staan op dit apparaat. Wis je browser- of appgegevens, dan kunnen ze verloren gaan.</p>
+    ${goalPeriods.map(([k,label])=>`<label class="v34-goal-label">${label}<input maxlength="160" data-goal="${k}" value="${esc(S.goals[k])}" placeholder="Voeg een doel toe"></label>`).join('')}
     <button class="v34-undo" onclick="v34How()">Hoe werkt de tracker?</button></details>
     ${!window.MANTHOS_INSTALL?.isStandalone?.()?'<button type="button" class="v34-undo" data-install-app>Installeer de app</button>':''}
     <div id="manthos-reminders"></div>
@@ -166,7 +209,9 @@ function myPath(){
   avatar();
 }
 function how(){document.getElementById('main').innerHTML=`<button class="v34-backbtn" onclick="myPath()">TERUG NAAR MIJN PAD</button><div class="eyebrow">HOE WERKT HET?</div><h1>Hou het simpel.</h1><div class="v34-howgrid"><div><span>◎</span><b>RICHTING</b><p>Kies 30 dagen waar het werk ligt.</p></div><div><span>↻</span><b>HERHALING</b><p>Maak gedrag klein en concreet.</p></div><div><span>✓</span><b>DOEN</b><p>Registreer wat je echt uitvoert.</p></div><div><span class="v34-barsicon"><i></i><i></i><i></i></span><b>VOORTGANG</b><p>Kijk terug, zie je patroon en stuur bij.</p></div></div><section class="v34-why"><div class="eyebrow">WAAROM WERKT DIT?</div><h2>Gedrag groeit beter in een duidelijke omgeving.</h2><p>Een tracker maakt zichtbaar wat je daadwerkelijk doet. Maar alleen informatie verandert weinig. Richting, herhaling, terugkijken en mensen om je heen die dezelfde standaard serieus nemen maken gedrag sterker en beter vol te houden.</p><p>Daarom staat Manthos Habits niet los van Manthos. De tracker helpt je koers houden. De community voegt ritme, gesprekken en een sterke cultuur toe. Je hoeft geen lid te zijn om deze tracker te gebruiken, maar als je merkt dat je meer uit je omgeving wilt halen, kun je gratis aansluiten.</p><button class="v34-whybtn" onclick="window.open('${COMMUNITY}','_blank')"><img src="${NU_IMG}" alt="Manthos NU"><span>BEKIJK MANTHOS NU GRATIS</span></button></section><details class="v34-details"><summary>Gegevens & onderbouwing</summary><p>Je trackerdata staat lokaal op dit apparaat. Wis je browser- of appgegevens, dan kan die lokale data verloren gaan.</p></details>`}
-function installOverrides(){window.home=homeV34;window.tracker=trackerV34;window.trackerV34=trackerV34;window.myPath=myPath;window.v34How=how;window.browsePaths=browsePaths;window.changePath=changePath;window.addFocusHabit=addFocusHabit;window.review=progressReview;document.getElementById('v34Reset')?.remove();buildHeader();updateBottom();document.getElementById('v34Trigger')?.remove();if(pathState())openToday()}
-window.addEventListener('manthos:path-selected',()=>setTimeout(installOverrides,0));
+function installOverrides(firstAction=false){window.home=homeV34;window.tracker=trackerV34;window.trackerV34=trackerV34;window.myPath=myPath;window.v34How=how;window.browsePaths=browsePaths;window.changePath=changePath;window.addFocusHabit=addFocusHabit;window.review=progressReview;document.getElementById('v34Reset')?.remove();buildHeader();updateBottom();document.getElementById('v34Trigger')?.remove();if(pathState()){if(firstAction||location.hash==='#vandaag')openToday();else openDashboard()}}
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.kind==='manthos-open-today')openToday(true)});
+window.addEventListener('hashchange',()=>{if(location.hash==='#vandaag')openToday(true)});
+window.addEventListener('manthos:path-selected',()=>setTimeout(()=>installOverrides(true),0));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(installOverrides,50));else setTimeout(installOverrides,50);
 })();

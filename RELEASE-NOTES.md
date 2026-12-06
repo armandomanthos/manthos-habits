@@ -27,3 +27,18 @@ Zonder extra server werkt een terugkerende agenda-herinnering. Echte webpush bij
 een gesloten app is voorbereid, maar standaard uit. Zie [push/README.md](push/README.md)
 voor activering met een HTTPS-server en test op de echte toestellen. Zet
 `push-config.json` pas om als de server beschikbaar en getest is.
+
+## 3.6: Dashboard en herinneringen
+
+- **Dashboard** opent het overzicht met je actieve pad, weekdoel, actieve dagen
+  en opgeslagen 30-, 90- en 365-dagendoelen. **Vandaag** blijft de plek om te
+  registreren. Nieuwe gebruikers komen na de introductie eerst bij Vandaag.
+- De Dashboard-knop is groter en herkenbaar aan tekst en een pictogram.
+  Voortgang, dagboek, plan en herinneringen hebben elk een eigen ingang.
+- Bij **Mijn pad → Dagelijkse herinnering** kies je of je actieve gewoonte
+  zichtbaar mag zijn. Standaard blijft die verborgen. Kalenderbestanden kunnen
+  door je agenda worden gesynchroniseerd; al geïmporteerde herinneringen wijzig
+  je in je agenda. Open de tracker via de link in het kalenderitem.
+- Voor latere webpush blijft de persoonlijke tekst op het apparaat. De
+  meldingsserver krijgt deze tekst niet. Echte webpush blijft uit zolang er
+  geen meldingsserver is aangesloten en op echte apparaten is getest.

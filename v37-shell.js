@@ -7,15 +7,16 @@ const baseReview=window.review;
 const reviewDrafts=new Map();
 const baseChange=window.chg;
 const inviteKey='manthos.habits.member-invite-shown.v1';
-let inviteShownThisSession=false;
-function shouldOfferFirstInvite(){
-  if(inviteShownThisSession||localStorage.getItem(inviteKey)==='1')return false;
-  return !Object.values(S.logs).some(log=>Object.values(log||{}).some(n=>Number(n)>0));
+const inviteDayKey='manthos.habits.member-invite-day.v2';
+let inviteDay='';
+const anyLogs=()=>Object.values(S.logs).some(log=>Object.values(log||{}).some(n=>Number(n)>0));
+function stored(k){try{return localStorage.getItem(k);}catch{return null;}}
+function shouldOfferFirstInvite(){return !inviteDay&&!stored(inviteDayKey)&&stored(inviteKey)!=='1'&&!anyLogs();}
+function rememberFirstInvite(){
+  inviteDay=key();
+  try{localStorage.setItem(inviteDayKey,inviteDay);}catch{ /* Registration is already saved. */ }
 }
-function markInviteShown(){
-  inviteShownThisSession=true;
-  try{localStorage.setItem(inviteKey,'1')}catch{ /* Not needed to register progress. */ }
-}
+function offerToday(){return (inviteDay||stored(inviteDayKey))===key()&&anyLogs();}
 function weekRemaining(weekly,target){
   const remaining=Math.max(0,target-weekly);
   return remaining===0?'Weekdoel gehaald':remaining===1?'Nog 1 keer deze week':`Nog ${remaining} keer deze week`;
@@ -23,6 +24,23 @@ function weekRemaining(weekly,target){
 const pathState=()=>window.MANTHOS_PATHS?.state?.();
 const pathMeta=()=>{const s=pathState();return s?window.MANTHOS_PATHS.paths[s.path]:null};
 const dateStamp=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+function inPartialStartWeek(s,day=new Date()){
+  if(!s?.start)return false;
+  const start=new Date(s.start);
+  if(!Number.isFinite(+start))return false;
+  const first=monday(start);
+  return key(start)!==key(first)&&key(first)===key(monday(day));
+}
+function weekOverview(s,weekly,target,type='dashboard'){
+  if(inPartialStartWeek(s)){
+    const label=weekly? 'Eerste volle week start maandag.' : 'Begin vandaag. Maandag start je eerste volle week.';
+    if(type==='today')return `<p class="v34-weeklabel"><b>${weekly}×</b> in je startweek</p><p class="mh-week-next">${label}</p>`;
+    return `<p class="mh-week-next">${label}</p>`;
+  }
+  return `${type==='today'? `<p class="v34-weeklabel"><b>${weekly} van ${target} keer</b> deze week</p>` : ''}
+    <progress class="v34-focus-progress" value="${Math.min(weekly,target)}" max="${target}" aria-label="Voortgang van je weekdoel"></progress>
+    <p class="mh-week-next">${weekRemaining(weekly,target)}</p>`;
+}
 const fullDayNo=()=>{
   const start=new Date(pathState()?.start||new Date());
   const elapsed=Math.round((dateStamp(new Date())-dateStamp(start))/86400000);
@@ -115,7 +133,7 @@ function polishProgress(){
     });
   }
   if(title&&!main.querySelector('.v34-cycleinfo')) title.insertAdjacentHTML('afterend',`<div class="v34-cycleinfo">
-    <div><small>JOUW HUIDIGE GEWOONTE</small><b>${weekly} van ${target} keer</b></div>
+    <div><small>JOUW HUIDIGE GEWOONTE</small><b>${inPartialStartWeek(s,selected)?weekly+'× in je startweek':weekly+' van '+target+' keer'}</b></div>
     <div><small>JOUW 30 DAGEN</small><b>Dag ${dayNo()} van 30</b></div>
   </div>`);
   const input=main.querySelector('input[type="file"]');
@@ -179,18 +197,51 @@ function addFocusHabit(){
   save();trackerV34();
 }
 function memberInvite(firstAction=false){
-  return`<aside class="v34-invite" aria-label="Het Manthos-netwerk">
-    <div class="eyebrow">SAMEN SCHERP BLIJVEN</div>
-    <h2>${firstAction?'Je eerste actie staat.':'Meer uit je 30 dagen halen?'}</h2>
-    <p>Wissel ervaringen uit met andere mannen en praat mee tijdens Manthos Live. De tracker blijft gratis, ook als je geen lid wordt.</p>
+  return `<aside class="v34-invite${firstAction?' mh-first-invite':''}" aria-label="Het Manthos-netwerk">
+    ${firstAction?'':'<div class="eyebrow">SAMEN SCHERP BLIJVEN</div>'}
+    <h2>${firstAction?'Samen verder?':'Meer uit je 30 dagen halen?'}</h2>
+    <p>${firstAction?'Deel wat werkt met andere mannen en praat mee tijdens Manthos Live.':'Wissel ervaringen uit met andere mannen en praat mee tijdens Manthos Live. De tracker blijft gratis, ook als je geen lid wordt.'}</p>
     <a class="v34-invitelink" href="${MEMBERSHIP}" target="_blank" rel="noopener noreferrer">Word gratis lid op Manthos.nl <span aria-hidden="true">↗</span></a>
   </aside>`;
+}
+function focusActions(habit,today){
+  if(!habit)return '';
+  return `<div class="mh-focus-action">
+    ${today>0
+      ? `<p class="mh-completed" data-checked-status tabindex="-1" role="status"><span aria-hidden="true">✓</span> Vandaag gedaan${today>1?` · ${today}×`:''}</p>
+      <div class="mh-secondary-actions"><button type="button" class="v34-undo" data-focus-action="undo">Terugdraaien</button><button type="button" class="mh-extra-action" data-focus-action="extra">Nog een keer registreren</button></div>`
+      : '<button type="button" class="v34-log mh-check-action" data-focus-action="complete">Vink mijn actie af</button>'}
+    <p class="mh-save-error" data-save-error role="status"></p>
+  </div>`;
+}
+function writeAction(id,delta){
+  const k=key(), old=S.logs[k], value=Number(old?.[id])||0;
+  if(delta<0&&value<=0)return false;
+  const first=delta>0&&shouldOfferFirstInvite();
+  S.logs[k]={...(old||{}),[id]:Math.max(0,value+delta)};
+  try{save();}catch(e){if(old)S.logs[k]=old;else delete S.logs[k];throw e;}
+  if(first)rememberFirstInvite();
+  return true;
+}
+function bindFocus(main,habit,rerender){
+  if(!habit)return;
+  main.querySelectorAll('[data-focus-action]').forEach(button=>button.onclick=()=>{
+    if(!button.isConnected)return;
+    const mode=button.dataset.focusAction;
+    const current=Number(S.logs[key()]?.[habit.id])||0;
+    if((mode==='complete'&&current)||(mode==='extra'&&!current))return;
+    try{if(!writeAction(habit.id,mode==='undo'?-1:1))return;}
+    catch{main.querySelector('[data-save-error]').textContent='Opslaan lukt niet. Controleer de vrije opslagruimte.';return;}
+    rerender();
+    const focus=main.querySelector(mode==='extra'?'[data-focus-action=extra]':mode==='undo'&&current===1?'[data-focus-action=complete]':'[data-checked-status]');
+    focus?.focus({preventScroll:true});
+  });
 }
 function openDashboard(focus=false){
   const s=pathState(),p=pathMeta(),main=document.getElementById('main');
   if(!s||!p||!main)return;
   nav(null);setActive(-1);
-  const {target,weekly,today}=currentFocus(p,s);
+  const {habit,target,weekly,today}=currentFocus(p,s);
   const thisWeek=dates();
   const habits=names.flatMap(area=>(S.habits[area]||[]).map(h=>({id:h.id})));
   const ids=new Set(habits.map(h=>h.id));
@@ -201,11 +252,11 @@ function openDashboard(focus=false){
     <section class="mh-card mh-focus" aria-labelledby="mh-focus" style="--path:${p.color}">
       <div class="mh-section-label">${p.name} · ${cycleDone()?'30 dagen afgerond':`Dag ${dayNo()} van 30`}</div>
       <h2 id="mh-focus">${esc(s.action||s.anchor)}</h2>
-      <div class="mh-metrics"><div><b>${weekly} / ${target}</b><span>Deze week</span></div><div><b>${activeDays} / 7</b><span>Actieve dagen</span></div></div>
-      <progress class="v34-focus-progress" value="${Math.min(weekly,target)}" max="${target}" aria-label="Voortgang van je weekdoel"></progress>
-      <p class="mh-week-next">${weekRemaining(weekly,target)}</p>
-      <button type="button" class="v34-log mh-to-today" data-route="today">Naar Vandaag <span aria-hidden="true">→</span></button>
-      <p class="mh-action-state">${today?'Vandaag geregistreerd: '+today+'×.':'Vandaag nog niet geregistreerd.'}</p>
+      ${focusActions(habit,today)}
+      ${offerToday()?memberInvite(true):''}
+      <div class="mh-metrics"><div><b>${inPartialStartWeek(s)?weekly+'×':weekly+' / '+target}</b><span>${inPartialStartWeek(s)?'Startweek':'Deze week'}</span></div><div><b>${activeDays} / 7</b><span>Actieve dagen</span></div></div>
+      ${weekOverview(s,weekly,target)}
+      <button type="button" class="v34-undo mh-to-today" data-route="today">${habit?'Naar Vandaag':'Herstel je gewoonte in Vandaag'} <span aria-hidden="true">→</span></button>
     </section>
     <section class="mh-card" aria-labelledby="mh-goals">
       <h2 id="mh-goals">Mijn doelen</h2>
@@ -216,6 +267,7 @@ function openDashboard(focus=false){
       <button type="button" data-route="progress"><b>Voortgang</b><span>Bekijk je week en dagboek</span><i aria-hidden="true">→</i></button>
       <button type="button" data-route="path"><b>Mijn pad</b><span>Beheer je plan en herinneringen</span><i aria-hidden="true">→</i></button>
     </div>`;
+  bindFocus(main,habit,openDashboard);
   main.querySelector('[data-route=today]').onclick=()=>openToday(true);
   main.querySelector('[data-route=progress]').onclick=()=>{progressReview();focusHeading()};
   main.querySelector('[data-route=path]').onclick=()=>{myPath();focusHeading()};
@@ -229,14 +281,16 @@ function openDashboard(focus=false){
 }
 function homeV34(){return openDashboard(true)}
 function registerPillarAction(id,delta){
-  const offer=delta>0&&shouldOfferFirstInvite();
+  const first=delta>0&&shouldOfferFirstInvite();
   baseChange(id,delta);
-  if(offer){
-    markInviteShown();
-    document.getElementById('main').insertAdjacentHTML('beforeend',memberInvite(true));
+  if(first&&Number(S.logs[key()]?.[id])>0)rememberFirstInvite();
+  if(offerToday()){
+    const main=document.getElementById('main');
+    const row=[...main.querySelectorAll('.habit')].find(x=>[...x.querySelectorAll('button')].some(b=>b.getAttribute('onclick')===`chg('${id}',1)`));
+    if(row&&!main.querySelector('.mh-first-invite'))row.insertAdjacentHTML('afterend',memberInvite(true));
   }
 }
-function trackerV34(showInvite=false){
+function trackerV34(){
   const s=pathState(),p=pathMeta(),main=document.getElementById('main');
   if(!s||!p||!main)return;
   nav('track');setActive(0);
@@ -244,32 +298,28 @@ function trackerV34(showInvite=false){
   const other=['Fysiek','Relaties','Ontwikkeling'].filter(x=>x!==p.pillar);
   const moreOpen=Boolean(main.querySelector('.v34-actions-extra[open]'));
   const cycleLabel=cycleDone()?'30 DAGEN AFGEROND':`DAG ${dayNo()} VAN 30`;
-  const feedback=weekly>=target?'Weekdoel gehaald. Kijk bij Voortgang terug op wat werkte.':today?'Je actie voor vandaag is bijgehouden.':'Heb je het gedaan? Registreer het hieronder.';
   main.innerHTML=`<div class="eyebrow">${p.name} · ${cycleLabel}</div><h1 tabindex="-1">Vandaag</h1>
     ${cycleDone()?'<aside class="v34-cycle-end"><b>Je 30 dagen zijn om.</b><p>Kijk terug op wat werkte en kies wat je de komende 30 dagen wilt doen. Je oude registraties blijven bewaard.</p><button type="button" class="v34-undo" data-cycle-review>Naar voortgang</button> <button type="button" class="v34-undo" onclick="changePath()">Nieuw 30-dagenplan</button></aside>':''}
     <section class="v34-today" style="--path:${p.color}" aria-labelledby="focus-title">
       <div class="eyebrow">JOUW GEWOONTE</div><h2 id="focus-title">${esc(action)}</h2>
-      <p class="v34-weeklabel"><b>${weekly} van ${target} keer</b> deze week</p>
-      <progress class="v34-focus-progress" value="${Math.min(weekly,target)}" max="${target}" aria-label="Weekdoel"></progress>
-      <p class="v34-feedback" role="status">${feedback} ${today?`Vandaag: ${today}×.`:''}</p>
-      ${habit?`<div class="v34-todayactions"><button type="button" class="v34-log" data-change="1" data-habit="${esc(habit.id)}">${today?'Nog een keer registreren':'Registreer als gedaan'}</button>
-      ${today?`<button type="button" class="v34-undo" data-change="-1" data-habit="${esc(habit.id)}">Terugdraaien</button>`:''}</div>`:'<button type="button" class="v34-undo" data-repair>Gewoonte herstellen</button>'}
+      ${habit?focusActions(habit,today):'<button type="button" class="v34-undo" data-repair>Gewoonte herstellen</button>'}
+      ${offerToday()?memberInvite(true):''}
+      ${weekOverview(s,weekly,target,'today')}
     </section>
     ${supportPoints()}
     <details class="v34-actions-extra" ${moreOpen?'open':''}><summary>Andere gewoontes bijhouden</summary>
       ${habitRows(p.pillar,habit)}
       <button class="v34-addhabit" onclick="addFocusHabit()"><span>＋</span><div><b>Gewoonte toevoegen</b><small>Optioneel, naast je 30-dagenfocus</small></div></button>
       <div class="v34-maint">${other.map(x=>`<button class="v34-maintbtn" onclick="page('pillar','${x}')"><span>${x}</span><b>→</b></button>`).join('')}</div>
-    </details>
-    ${showInvite?memberInvite(true):''}`;
+    </details>`;
+  bindFocus(main,habit,trackerV34);
   main.querySelector('[data-cycle-review]')?.addEventListener('click',()=>{progressReview();window.scrollTo(0,0)});
   main.querySelectorAll('[data-change]').forEach(button=>button.onclick=()=>{
-    const id=button.dataset.habit,delta=Number(button.dataset.change),todayKey=key();
-    const offer=delta>0&&shouldOfferFirstInvite();
-    const log=S.logs[todayKey]||(S.logs[todayKey]={});
-    log[id]=Math.max(0,(Number(log[id])||0)+delta);save();
-    if(offer)markInviteShown();
-    trackerV34(offer);
+    if(!button.isConnected)return;
+    const id=button.dataset.habit,delta=Number(button.dataset.change);
+    try{if(!writeAction(id,delta))return;}
+    catch{const error=main.querySelector('[data-save-error]');if(error)error.textContent='Opslaan lukt niet. Controleer de vrije opslagruimte.';return;}
+    trackerV34();
     [...main.querySelectorAll('[data-change]')].find(x=>x.dataset.habit===id&&x.dataset.change==='1')?.focus({preventScroll:true});
   });
   main.querySelector('[data-repair]')?.addEventListener('click',()=>{

@@ -95,3 +95,19 @@ body{font-family:'Montserrat',Arial,sans-serif}h1,h2,.v34-route b{font-family:'A
 .top .v34-agora.mh-manthos-link img{transform:scale(1.22)}
 .mh-week-next{color:#ffe27a;font-size:14px;font-weight:800;line-height:1.4;margin:8px 0 0}
 .p34-overlay .mh-backup-welcome,.mh-backup-welcome{min-height:44px;margin:2px 0 12px;color:#e5ca73}
+
+/* The daily check stays on the screen the user chose. */
+.mh-focus-action{margin:10px 0 12px}
+.mh-check-action{width:100%;margin:0;text-align:center;cursor:pointer}
+.mh-completed{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 12px;margin:0;
+  border:1px solid #57664a;border-radius:10px;background:#1a2417;color:#e3f0d7;font-weight:800;font-size:15px}
+.mh-completed span{font-size:17px}
+.mh-secondary-actions{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin-top:3px}
+.mh-secondary-actions .v34-undo,.mh-extra-action{min-height:44px;font-size:12px;cursor:pointer}
+.mh-extra-action{color:#d7cdb5;border:1px solid transparent;text-decoration:underline;text-underline-offset:3px;background:transparent;padding:5px 8px;text-align:left}
+.mh-save-error:empty{display:none}
+.mh-save-error{color:#ffd697;font-size:13px;margin:6px 0 0}
+.mh-first-invite{margin:10px 0;padding:10px 12px}
+.mh-first-invite h2{font-size:17px;line-height:1.28;margin:0 0 3px}
+.mh-first-invite p{font-size:13px;line-height:1.45;margin:4px 0 0}
+.mh-first-invite .v34-invitelink{font-size:13px}

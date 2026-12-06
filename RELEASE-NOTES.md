@@ -42,3 +42,13 @@ voor activering met een HTTPS-server en test op de echte toestellen. Zet
 - Voor latere webpush blijft de persoonlijke tekst op het apparaat. De
   meldingsserver krijgt deze tekst niet. Echte webpush blijft uit zolang er
   geen meldingsserver is aangesloten en op echte apparaten is getest.
+
+## 3.6.1: Mobiele reparatie
+
+- Mobiele navigatie en vormgeving laden samen onder nieuwe bestandsnamen. Zo
+  kan een eerder geïnstalleerde versie het nieuwe ontwerp niet met een oude
+  Dashboard-knop combineren.
+- De bovenbalk is compacter. De Dashboard-knop heeft tekst naast het icoon;
+  het originele Manthos NU-logo wordt volledig weergegeven.
+- Aanscherpingen voor gebruiksgemak: beter leesbare labels, duidelijke
+  opslagbevestiging voor doelen en een weekkeuze bij Voortgang.

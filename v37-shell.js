@@ -256,26 +256,7 @@ function quotePanel(id){
   return `<section class="mh-quote" style="--quote-ink:${t.ink}" aria-labelledby="mh-quote-heading">
     <h2 id="mh-quote-heading">${quoteIcon(t)} Dagquote <span>· ${t.label}</span></h2>
     <div data-daily-quote="${id}" data-quote-day="${dayIndex()}">${quoteBody(entry)}</div>
-    <details class="mh-quote-library"><summary>Quotebibliotheek</summary>
-      <label><span data-quote-mark>${quoteIcon(t)}</span>Kies een pad <select data-quote-select>${Object.entries(quotePaths).map(([k,v])=>`<option value="${k}"${k===id?' selected':''}>${v.label}</option>`).join('')}</select></label>
-      <ul data-quote-list></ul>
-    </details>
   </section>`;
-}
-function bindQuotePanel(main){
-  const shelf=main.querySelector('.mh-quote-library');
-  if(!shelf)return;
-  const sel=shelf.querySelector('[data-quote-select]'),list=shelf.querySelector('[data-quote-list]');
-  let rendered='';
-  const update=()=>{
-    if(!shelf.open||rendered===sel.value)return;
-    rendered=sel.value;
-    const mark=shelf.querySelector('[data-quote-mark]'),path=quotePaths[rendered];
-    if(mark&&path){mark.innerHTML=quoteIcon(path);mark.style.color=path.ink;}
-    list.innerHTML=quoteEntries(rendered).map(x=>`<li>${quoteBody(x)}</li>`).join('');
-  };
-  shelf.addEventListener('toggle',update);
-  sel.addEventListener('change',update);
 }
 let midnightRefresh;
 function refreshDailyQuote(){
@@ -311,7 +292,6 @@ function openDashboard(focus=false){
       <button type="button" class="v34-undo" data-route="goals">${planned.length?'Doelen aanpassen':'Doel toevoegen'}</button>
     </details>
     ${quotePanel(s.path)}`;
-  bindQuotePanel(main);
   refreshDailyQuote();
   bindFocus(main,habit,openDashboard);
   main.querySelector('[data-route=today]')?.addEventListener('click',()=>openToday(true));

@@ -1,10 +1,10 @@
-const CACHE = 'manthos-habits-v3-5-2';
+const CACHE = 'manthos-habits-v3-6-1';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './v33-content.css', './v33-content.js', './v331-install.css', './v331-install.js',
   './v34-core.css', './v34-core.js', './v34-fixes.js', './v34-paths.css', './v34-paths.js',
   './reminders.css', './reminders.js', './assets/archetypes/Krijger-card.webp', './assets/archetypes/Hoeder-card.webp',
-  './assets/archetypes/Vakman-card.webp', './assets/navigation/Dashboard.png', './assets/navigation/Manthos-nu.png',
+  './assets/archetypes/Vakman-card.webp', './assets/navigation/Manthos-nu.png',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png'
 ];
 const scope = new URL(self.registration.scope);
@@ -44,19 +44,32 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let isTest = false;
   try { isTest = event.data?.json()?.kind === 'test'; } catch { /* Default to daily reminder. */ }
-  event.waitUntil(self.registration.showNotification('Manthos Habit Tracker', {
-    body: isTest ? 'Het werkt. Dit is je testmelding.' : 'Hoe ging het vandaag? Open Manthos en vink je actie af.',
-    icon: new URL('icon-192.png', scope).href,
-    tag: isTest ? 'manthos-reminder-test' : 'manthos-reminder',
-    data: { path: scope.href }
-  }));
+  event.waitUntil((async () => {
+    let goal;
+    try {
+      const deviceOnly = await caches.open('mh-notification-display');
+      goal = await (await deviceOnly.match(new URL('.notification-display', scope)))?.json();
+    } catch { /* The generic reminder is always available. */ }
+    const hasAction = typeof goal?.action === 'string' && goal.action && typeof goal?.title === 'string';
+    const title = hasAction ? goal.title : 'Manthos Habit Tracker';
+    const body = isTest ? (hasAction ? 'Testmelding · ' + goal.action : 'Het werkt. Dit is je testmelding.') :
+      (hasAction ? goal.action + ' · Tik om je actie te registreren.' : 'Hoe ging het vandaag? Open Manthos en vink je actie af.');
+    await self.registration.showNotification(title, {
+      body,
+      icon: new URL('icon-192.png', scope).href,
+      tag: isTest ? 'manthos-reminder-test' : 'manthos-reminder'
+    });
+  })());
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const existing = windows.find(client => client.url.startsWith(scope.href));
-    if (existing) return existing.focus();
-    return self.clients.openWindow(scope.href);
+    if (existing) {
+      existing.postMessage?.({kind:'manthos-open-today'});
+      return existing.focus();
+    }
+    return self.clients.openWindow(new URL('#vandaag', scope).href);
   })());
 });

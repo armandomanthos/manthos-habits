@@ -7,3 +7,6 @@
 .mh-reminders button{min-height:44px;background:#282828;color:#fff;border:1px solid #555;border-radius:10px;padding:8px 13px;font:inherit;font-weight:700;cursor:pointer}
 .mh-reminders button:disabled{opacity:.55;cursor:not-allowed}
 .mh-reminders button:focus-visible,.mh-reminders input:focus-visible,.mh-reminders summary:focus-visible{outline:2px solid var(--gold,#f5c400);outline-offset:3px}
+.mh-reminders .mh-reminder-choice{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;font-weight:700}
+.mh-reminders .mh-reminder-choice input{width:18px;height:18px;flex-shrink:0;accent-color:#f5c400}
+.mh-reminders .mh-reminder-preview{padding:10px 12px;border:1px solid #474031;border-radius:8px;color:#ffe77f;overflow-wrap:anywhere}

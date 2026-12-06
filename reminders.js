@@ -11,6 +11,24 @@
     try { return JSON.parse(localStorage.getItem(localKey)) || {}; } catch { return {}; }
   };
   const write = data => localStorage.setItem(localKey, JSON.stringify(data));
+  const displayCache = 'mh-notification-display';
+  const displayKey = new URL('./.notification-display', base);
+  const localGoal = () => {
+    const plan = window.MANTHOS_PATHS?.state?.();
+    const meta = window.MANTHOS_PATHS?.paths?.[plan?.path];
+    if (!meta || !plan.action) return null;
+    return { title: meta.name + ' · Tijd voor je actie', action: Array.from(String(plan.action).replace(/\s+/gu, ' ').trim()).slice(0, 80).join('') };
+  };
+  async function saveDisplay(show) {
+    const cache = await caches.open(displayCache);
+    const goal = show ? localGoal() : null;
+    if (goal?.action) await cache.put(displayKey, new Response(JSON.stringify(goal), {headers:{'Content-Type':'application/json'}}));
+    else await cache.delete(displayKey);
+  }
+  function previewText(show) {
+    const goal = show ? localGoal() : null;
+    return goal?.action ? goal.title + ' — ' + goal.action : 'Manthos · Tijd voor je actie';
+  }
   function opaqueToken() {
     return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
   }
@@ -61,6 +79,9 @@
       <p data-status></p>
       <form>
         <label>Tijd op dit apparaat <input type="time" required value="19:00"></label>
+        <label class="mh-reminder-choice"><input type="checkbox" data-show-action> Toon mijn actie in de herinnering</label>
+        <p data-preview class="mh-reminder-preview"></p>
+        <p>Laat dit uit als je je actie niet op je vergrendelscherm wilt zien. In je agenda kan de tekst ook worden gesynchroniseerd of gedeeld, afhankelijk van je instellingen.</p>
         <div class="mh-reminder-controls">
           <button type="submit" data-do="set" hidden>Push aanzetten</button>
           <button type="button" data-do="stop" hidden>Push uitzetten</button>
@@ -72,13 +93,23 @@
       <p data-notice role="status" aria-live="polite"></p>`;
     target.append(card);
     activeCard = card;
-    const form = card.querySelector('form'), time = card.querySelector('input');
+    const form = card.querySelector('form'), time = card.querySelector('[type=time]'), show = card.querySelector('[data-show-action]');
+    show.checked = Boolean(read().showAction);
+    const preview = () => { card.querySelector('[data-preview]').textContent = previewText(show.checked); };
+    preview();
+    show.addEventListener('change', () => {
+      write({...read(), showAction:show.checked});
+      preview();
+      void saveDisplay(show.checked).catch(() => {
+        if (enabled) { notice = 'De weergave van je pushmelding kon niet worden bijgewerkt.'; update(); }
+      });
+    });
     const savedTime = read().time;
     if (/^\d{2}:\d{2}$/.test(savedTime || '')) time.value = savedTime;
     form.addEventListener('submit', event => { event.preventDefault(); void enable(time.value); });
     card.querySelector('[data-do=stop]').addEventListener('click', () => void disable());
     card.querySelector('[data-do=test]').addEventListener('click', () => void test());
-    card.querySelector('[data-do=calendar]').addEventListener('click', () => calendar(time.value));
+    card.querySelector('[data-do=calendar]').addEventListener('click', () => calendar(time.value, show.checked));
     update();
   }
   async function action(run, failure) {
@@ -109,7 +140,7 @@
       }
       enabled = true;
       syncError = false;
-      write({ token, time });
+      write({ ...read(), token, time });
       notice = 'Je herinnering is opgeslagen voor ' + time + '.';
     }, 'Opslaan is niet bevestigd. Controleer je verbinding en probeer opnieuw.');
   }
@@ -119,7 +150,7 @@
       if (current.token) await request('v1/unsubscribe', { token: current.token });
       enabled = false;
       syncError = false;
-      write({ time: current.time });
+      write({ time: current.time, showAction:current.showAction });
       const subscription = await registration.pushManager.getSubscription();
       if (subscription) await subscription.unsubscribe().catch(() => {});
       notice = 'Pushherinneringen staan uit.';
@@ -131,7 +162,18 @@
       notice = 'De testmelding is verzonden naar je browser. Geef het even de tijd.';
     }, 'De testmelding is niet verstuurd. Je kunt maximaal één testmelding per uur sturen.');
   }
-  function calendar(time) {
+  function icsText(value) { return value.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&'); }
+  function foldLine(value) {
+    const encoder = new TextEncoder();
+    let line = '', bytes = 0, output = '';
+    for (const char of value) {
+      const n = encoder.encode(char).length;
+      if (bytes + n > 75) { output += line + '\r\n'; line = ' '; bytes = 1; }
+      line += char; bytes += n;
+    }
+    return output + line;
+  }
+  function calendar(time, show) {
     if (!/^\d{2}:\d{2}$/.test(time)) return;
     const selected = new Date();
     const [hour, min] = time.split(':').map(Number);
@@ -140,15 +182,17 @@
     const n = v => String(v).padStart(2,'0');
     const stamp = d => d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
     const local = selected.getFullYear() + n(selected.getMonth()+1) + n(selected.getDate()) + 'T' + n(hour) + n(min) + '00';
-    const appUrl = base.href.replace(/[\r\n]/g, '');
+    const appUrl = new URL('#vandaag', base).href;
+    const goal = show ? localGoal() : null;
+    const summary = icsText(goal?.action ? goal.title + ': ' + goal.action : 'Manthos · Tijd voor je actie');
     const lines = [
       'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Manthos//Habit Tracker//NL','CALSCALE:GREGORIAN',
       'BEGIN:VEVENT','UID:manthos-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@manthos.nl',
       'DTSTAMP:' + stamp(new Date()),'DTSTART:' + local,'DURATION:PT5M','RRULE:FREQ=DAILY',
-      'SUMMARY:Manthos: vink je actie af','DESCRIPTION:Sta even stil bij je actie van vandaag.','URL:' + appUrl,
-      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Manthos: vink je actie af','TRIGGER:-PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''
+      'SUMMARY:' + summary,'DESCRIPTION:Open Manthos om je actie te registreren.','URL:' + appUrl,
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + summary,'TRIGGER:-PT0M','END:VALARM','END:VEVENT','END:VCALENDAR',''
     ];
-    const url = URL.createObjectURL(new Blob([lines.join('\r\n')], {type:'text/calendar;charset=utf-8'}));
+    const url = URL.createObjectURL(new Blob([lines.map(foldLine).join('\r\n')], {type:'text/calendar;charset=utf-8'}));
     const a = document.createElement('a');
     a.href = url; a.download = 'manthos-herinnering.ics';
     document.body.append(a); a.click(); a.remove();
@@ -184,5 +228,7 @@
     if (list.some(record => Array.from(record.addedNodes).some(node => node.nodeType === 1 && (node.id === 'manthos-reminders' || node.querySelector('#manthos-reminders'))))) mount();
   }).observe(document.body, { childList: true, subtree: true });
   mount();
+  void saveDisplay(Boolean(read().showAction)).catch(() => {});
+  window.addEventListener('manthos:path-selected', () => void saveDisplay(Boolean(read().showAction)).catch(() => {}));
   void setup();
 })();

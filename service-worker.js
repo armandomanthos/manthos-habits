@@ -1,8 +1,8 @@
-const CACHE = 'manthos-habits-v3-9-1';
+const CACHE = 'manthos-habits-v3-9-2';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './v33-content.css', './v33-content.js', './v331-install.css', './v331-install.js',
-  './v37-shell.css?v=391', './v37-shell.js?v=391', './v34-fixes.js', './v34-paths.css', './v37-paths.js?v=39',
+  './v37-shell.css?v=392', './daily-quotes.js?v=392', './v37-shell.js?v=392', './v34-fixes.js', './v34-paths.css', './v37-paths.js?v=39',
   './reminders.css?v=391', './reminders.js?v=391', './backup-v1.css', './backup-v1.js', './assets/archetypes/Krijger-card.webp', './assets/archetypes/Hoeder-card.webp',
   './assets/archetypes/Vakman-card.webp', './assets/navigation/Manthos-nu.png', './assets/navigation/Dashboard.png',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png'
